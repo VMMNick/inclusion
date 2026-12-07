@@ -20,11 +20,14 @@ import space from './space.js';
 import jobs from './jobs.js';
 import traffic from './traffic.js';
 import music from './music.js';
+import emotions from './emotions.js';
+import files from './files.js';
+import plants from './plants.js';
 
 /** Вікторини, що йдуть одразу після «Алгоритму» */
 export const CORE_QUIZZES = [odd, pattern, truth];
 
 /** Тематичні категорії, що йдуть після «Машин» */
-export const THEME_QUIZZES = [safety, keyboard, math, animals, time, ukraine, colors, space, jobs, traffic, music];
+export const THEME_QUIZZES = [safety, keyboard, math, animals, time, ukraine, colors, space, jobs, traffic, music, emotions, files, plants];
 
 export const QUIZ_CATEGORIES = [...CORE_QUIZZES, ...THEME_QUIZZES];

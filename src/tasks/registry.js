@@ -10,6 +10,8 @@ import sorting from '../features/sorting/sorting.js';
 import algorithm from '../features/algorithm/algorithm.js';
 import robot from '../features/robot/robot.js';
 import cars from '../features/cars/cars.js';
+import binary from '../features/binary/binary.js';
+import match from '../features/match/match.js';
 import { createQuizTask } from '../features/quiz/quiz-task.js';
 import { CORE_QUIZZES, THEME_QUIZZES } from '../data/quizzes/index.js';
 
@@ -19,6 +21,8 @@ export const TASKS = [
   algorithm,
   ...CORE_QUIZZES.map(createQuizTask),
   robot,
+  binary,
+  match,
   cars,
   ...THEME_QUIZZES.map(createQuizTask)
 ];
