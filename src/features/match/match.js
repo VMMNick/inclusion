@@ -9,6 +9,7 @@ import { $, focusQuietly, escapeHTML } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
 import { reportCorrect, reportHint } from '../../core/session.js';
+import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
 /** Чи утворюють ліва й права картки пару — чиста функція для тестів. */
@@ -63,7 +64,7 @@ export default {
             aria-label="Набір: ${s.title}${solved ? ', виконано' : ''}"
             class="flex items-center gap-2 px-5 py-3 rounded-3xl border-2 font-bold text-lg
               ${active ? 'bg-teal-soft border-teal-deep' : 'bg-white border-teal-mid hover:bg-teal-soft'}">
-            <span aria-hidden="true">${s.icon}</span> ${s.short} ${solved ? '<span aria-hidden="true">✅</span>' : ''}
+            <span aria-hidden="true">${picture(s.icon)}</span> ${s.short} ${solved ? '<span aria-hidden="true">✅</span>' : ''}
           </button>`;
       }).join('');
       el.title.textContent = currentSet().title;
@@ -80,7 +81,7 @@ export default {
           aria-pressed="${picked}"
           aria-label="${escapeHTML(item.label)}${done ? ', пару знайдено' : ''}"
           class="relative w-full min-h-[4.5rem] h-full flex flex-col sm:flex-row items-center gap-1 sm:gap-3 text-center sm:text-left rounded-3xl border-2 p-3 sm:p-4 font-bold text-base sm:text-lg ${look} disabled:cursor-default">
-          <span class="text-3xl flex-none" aria-hidden="true">${item.emoji}</span>
+          <span class="text-4xl sm:text-5xl flex-none" aria-hidden="true">${picture(item.emoji)}</span>
           <span class="flex-1 min-w-0 [overflow-wrap:normal] [word-break:normal] hyphens-auto" lang="uk">${escapeHTML(item.label)}</span>
           ${done ? '<span class="absolute top-1.5 right-2 sm:static text-base sm:text-lg" aria-hidden="true">✅</span>' : ''}
         </button></li>`;

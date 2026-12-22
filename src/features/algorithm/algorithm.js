@@ -8,6 +8,7 @@ import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
 import { reportCorrect, reportHint } from '../../core/session.js';
+import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
 const ACTIONS = `
@@ -19,6 +20,8 @@ const state = {
   /** @type {string[]} поточний порядок id кроків */
   order: [],
   checked: false,
+  /** алгоритм щойно складено — кроки «оживають» по черзі */
+  playing: false,
   solved: new Set()
 };
 
@@ -73,7 +76,7 @@ export default {
             aria-label="Тема: ${t.title}${solved ? ', виконано' : ''}"
             class="flex items-center gap-2 px-5 py-3 rounded-3xl border-2 font-bold text-lg
               ${active ? 'bg-peach-soft border-peach-deep' : 'bg-white border-peach-mid hover:bg-peach-soft'}">
-            <span aria-hidden="true">${t.icon}</span> ${t.short} ${solved ? '<span aria-hidden="true">✅</span>' : ''}
+            <span aria-hidden="true">${picture(t.icon)}</span> ${t.short} ${solved ? '<span aria-hidden="true">✅</span>' : ''}
           </button>`;
       }).join('');
       el.title.textContent = topic().title;
@@ -87,9 +90,9 @@ export default {
         const look = state.checked
           ? (correct ? 'border-mint-mid bg-mint-soft' : 'border-butter-mid bg-butter-soft')
           : 'border-lavender-mid bg-white';
-        return `<li class="flex items-center gap-3 border-2 ${look} rounded-3xl p-3 sm:p-4 shadow-sm">
+        return `<li ${state.playing ? `style="animation-delay:${idx * 0.7}s"` : ''} class="${state.playing ? 'step-play ' : ''}flex items-center gap-3 border-2 ${look} rounded-3xl p-3 sm:p-4 shadow-sm">
             <span class="flex-none w-10 h-10 rounded-full bg-lavender-soft border-2 border-lavender-mid flex items-center justify-center font-extrabold text-lg" aria-hidden="true">${idx + 1}</span>
-            <span class="text-3xl" aria-hidden="true">${s.emoji}</span>
+            <span class="text-4xl sm:text-5xl" aria-hidden="true">${picture(s.emoji)}</span>
             <span class="flex-1 text-lg font-bold">${s.text}</span>
             ${state.checked ? `<span aria-hidden="true" class="text-xl">${correct ? '✅' : '🔍'}</span>` : ''}
             <span class="flex gap-2">
@@ -116,7 +119,9 @@ export default {
       state.checked = true;
       const total = state.order.length;
       const correct = countCorrect(topic(), state.order);
+      state.playing = correct === total;
       renderSteps();
+      state.playing = false;
       if (correct === total) {
         sounds.success();
         state.solved.add(state.topicId);

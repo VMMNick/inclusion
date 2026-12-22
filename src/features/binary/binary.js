@@ -9,6 +9,7 @@ import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback, progressDotsHTML } from '../../ui/feedback.js';
 import { reportCorrect } from '../../core/session.js';
+import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
 /** Сума ввімкнених лампочок — чиста функція для тестів. */
@@ -73,7 +74,7 @@ export default {
             class="flex flex-col items-center gap-1 rounded-3xl border-2 p-3 sm:p-4 font-extrabold
               ${on ? 'bg-butter-soft border-butter-deep' : 'bg-white border-butter-mid hover:bg-butter-soft'}
               disabled:cursor-default">
-            <span class="text-5xl ${on ? '' : 'grayscale opacity-30'}" aria-hidden="true">💡</span>
+            <span class="text-6xl ${on ? 'lamp-on' : 'grayscale opacity-30'}" aria-hidden="true">${picture('💡')}</span>
             <span class="text-2xl">${v}</span>
             <span class="flex flex-wrap justify-center gap-1 max-w-[5.5rem] min-h-[1rem]" aria-hidden="true">${
               Array.from({ length: v }, () => `<span class="w-2.5 h-2.5 rounded-full ${on ? 'bg-butter-deep' : 'bg-butter-mid'}"></span>`).join('')
@@ -92,7 +93,7 @@ export default {
       const r = round();
       el.dots.innerHTML = progressDotsHTML(BINARY_ROUNDS.length, state.round, i => state.solved.has(i));
       el.story.textContent = `${r.story} Склади число ${r.target}.`;
-      el.things.textContent = r.emoji.repeat(r.target);
+      el.things.innerHTML = picture(r.emoji.repeat(r.target));
       renderLamps();
       renderTotals();
       el.actions.innerHTML = '';

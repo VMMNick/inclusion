@@ -8,6 +8,7 @@ import { runProgram } from './robot-engine.js';
 import { $, $$, sleep, prefersReducedMotion, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setBusy, reportCorrect, reportHint } from '../../core/session.js';
+import { picture } from '../../ui/pictures.js';
 import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
 
 const cellKey = (r, c) => `${r},${c}`;
@@ -17,6 +18,8 @@ const state = {
   /** @type {(keyof typeof DIRS)[]} */
   program: [],
   pos: /** @type {[number, number]} */ ([0, 0]),
+  /** попередня клітинка — звідки робот приїжджає */
+  prev: /** @type {[number, number] | null} */ (null),
   trail: new Set(),
   running: false,
   activeIdx: -1,
@@ -57,6 +60,7 @@ export default {
     function toStart() {
       const L = currentLevel();
       state.pos = [...L.start];
+      state.prev = null;
       state.trail = new Set([cellKey(...L.start)]);
       state.activeIdx = -1;
     }
@@ -86,9 +90,12 @@ export default {
           const rock = isRock(r, c);
           const trail = state.trail.has(cellKey(r, c));
           const bg = rock ? 'bg-peach-mid' : star ? 'bg-butter-mid' : trail ? 'bg-lavender-mid' : 'bg-white';
-          const robotFace = state.running ? '<span class="fx-hop">🤖</span>' : '🤖';   // «стрибок» на кожному кроці
-          const content = here ? (star ? `${robotFace}<span class="text-base">⭐</span>` : robotFace) : star ? '⭐' : rock ? '🪨' : '';
-          cells += `<div ${here ? 'data-robot-here' : ''} class="robot-cell aspect-square rounded-xl ${bg} flex items-center justify-center text-2xl sm:text-4xl">${content}</div>`;
+          // Робот плавно приїжджає з попередньої клітинки
+          const [dr, dc] = state.running && state.prev ? [state.prev[0] - r, state.prev[1] - c] : [0, 0];
+          const robotFace = dr || dc
+            ? `<span class="robo-slide" style="--from-x:${dc * 130}%;--from-y:${dr * 130}%">${picture('🤖')}</span>` : picture('🤖');
+          const content = here ? (star ? `${robotFace}<span class="text-base">${picture('⭐')}</span>` : robotFace) : star ? picture('⭐') : rock ? picture('🪨') : '';
+          cells += `<div ${here ? 'data-robot-here' : ''} class="robot-cell aspect-square rounded-xl ${bg} flex items-center justify-center text-3xl sm:text-5xl">${content}</div>`;
         }
       }
       el.grid.style.gridTemplateColumns = `repeat(${L.size}, minmax(0, 1fr))`;
@@ -104,7 +111,7 @@ export default {
         ? state.program.map((cmd, i) => `<li class="flex items-center gap-1 px-2 py-1 rounded-xl border-2 text-2xl
               ${i === state.activeIdx ? 'bg-lavender-mid border-lavender-deep' : 'bg-sky-soft border-sky-mid'}">
               <span class="text-xs font-bold text-ink/60" aria-hidden="true">${i + 1}</span>
-              <span aria-hidden="true">${DIRS[cmd].e}</span><span class="sr-only">${DIRS[cmd].name}</span>
+              <span aria-hidden="true">${picture(DIRS[cmd].e)}</span><span class="sr-only">${DIRS[cmd].name}</span>
             </li>`).join('')
         : '<li class="text-ink/50 italic self-center">Тут з’явиться програма. Натискай стрілки ⬆️⬇️⬅️➡️</li>';
       el.count.textContent = String(state.program.length);
@@ -151,12 +158,14 @@ export default {
 
       for (let i = 0; i < result.path.length; i++) {
         state.activeIdx = i;
+        state.prev = state.pos;
         state.pos = result.path[i];
         state.trail.add(cellKey(...state.pos));
         render();
         sounds.move();
         await sleep(delay);
       }
+      state.prev = null;
       if (result.blocked) { state.activeIdx = result.blocked.step - 1; render(); }
 
       state.running = false;

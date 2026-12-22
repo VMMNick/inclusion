@@ -13,6 +13,8 @@ import { createFinalAward } from './features/certificates/final-award.js';
 import { mountCertificateBanner } from './features/certificates/certificate-banner.js';
 import { mountCertificateModal } from './features/certificates/certificate-modal.js';
 import { mountEffects } from './ui/effects.js';
+import { mountGarden } from './features/garden/garden.js';
+import { mountSeasons } from './ui/seasons.js';
 import { mountMascot } from './features/mascot/mascot.js';
 
 /** @param {import('./types.js').TaskModule[]} tasks */
@@ -56,6 +58,8 @@ export function createApp(tasks) {
 
   mountSoundToggle();
   mountEffects();
+  mountSeasons();
+  mountGarden();
   mountMascot();
   mountCertificateModal(taskByKey);
 

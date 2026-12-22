@@ -4,6 +4,7 @@
  */
 import { $, $$, focusQuietly } from './dom.js';
 import { emit } from './events.js';
+import { picture } from '../ui/pictures.js';
 import { session } from './session.js';
 
 /**
@@ -43,13 +44,17 @@ export function createRouter(pages) {
         : done ? 'bg-mint-mid border-mint-mid hover:bg-mint-soft' : 'bg-white border-lavender-mid text-ink/70 hover:bg-lavender-soft';
       const sep = i < visible.length - 1 ? '<li aria-hidden="true" class="hidden sm:block w-2 h-1 rounded bg-lavender-mid"></li>' : '';
       return `<li><button type="button" data-jump="${p.idx}" ${active ? 'aria-current="step"' : ''} title="${p.label}"
-          class="flex items-center gap-1 px-2 py-1 rounded-full border-2 font-bold text-sm ${cls}">
-          <span aria-hidden="true">${done && !active ? '✓' : p.icon}</span>
+          class="flex flex-none items-center gap-1 px-2 py-1 rounded-full border-2 font-bold text-sm ${cls}">
+          <span aria-hidden="true">${done && !active ? '✓' : picture(p.icon)}</span>
           <span class="hidden 2xl:inline">${p.label}</span>
           <span class="2xl:hidden" aria-hidden="true">${i + 1}</span>
           <span class="sr-only">Перейти: ${p.label}${done ? ', виконано' : ''}</span>
         </button></li>${sep}`;
     }).join('');
+    // Кроки стоять в один рядок і прокручуються: поточний — посередині
+    const list = $('#stepper');
+    const now = list.querySelector('[aria-current="step"]');
+    if (now) list.scrollLeft = now.offsetLeft - (list.clientWidth - now.offsetWidth) / 2;
   }
 
   function goTo(index) {
@@ -63,7 +68,7 @@ export function createRouter(pages) {
     if (page.onEnter) page.onEnter();
     window.scrollTo({ top: 0 });
     focusQuietly(section.querySelector('[tabindex="-1"]'));
-    emit('page:changed', { index });
+    emit('page:changed', { index, key: page.key });
   }
 
   const step = dir => goTo(nextIncluded(pages, current, dir, isIncluded));

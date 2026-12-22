@@ -9,6 +9,13 @@ import { sounds } from '../../core/audio.js';
 import { reportCorrect, reportHint } from '../../core/session.js';
 import { themeOf } from '../../config/themes.js';
 import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
+import { picture } from '../../ui/pictures.js';
+import { sceneHTML } from '../../ui/scene/scene.js';
+
+const SHELL = `
+  <div data-role="quiz-progress"></div>
+  <div data-role="quiz-zone"><div data-role="quiz-picture"></div><div data-role="quiz-question"></div></div>
+  <div data-role="quiz-status" class="mt-5" role="status" aria-live="polite"></div>`;
 
 /**
  * @param {Object} opts
@@ -20,8 +27,10 @@ import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
  */
 export function createQuiz({ root, config, onComplete, getFocusAfterComplete, renderPicture }) {
   let st;
+  let shownPicture = '';
 
   function reset() {
+    shownPicture = '';
     st = { round: 0, solved: false, wrong: new Set(), hidden: new Set(), done: false, msg: null };
     render();
   }
@@ -31,7 +40,8 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
       const custom = renderPicture(r);
       if (custom) return custom;
     }
-    return r.picture ? `<div class="text-6xl sm:text-7xl mb-3" aria-hidden="true">${r.picture}</div>` : '';
+    if (r.scene) return sceneHTML(r.scene, st.solved);
+    return r.picture ? `<div class="text-6xl sm:text-7xl mb-3" aria-hidden="true">${picture(r.picture)}</div>` : '';
   }
 
   function sequenceHTML(r) {
@@ -39,8 +49,8 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
     const correctOpt = r.options.find(o => o.id === r.correct);
     const box = 'flex items-center justify-center rounded-2xl text-3xl sm:text-4xl font-extrabold w-14 h-14 sm:w-16 sm:h-16';
     return `<div class="flex flex-wrap items-center gap-2 sm:gap-3 my-5" role="img" aria-label="${r.sequenceLabel}">
-        ${r.sequence.map(e => `<span class="${box} bg-white border-2 border-lavender-mid">${e}</span>`).join('')}
-        <span class="${box} border-4 border-dashed ${st.solved ? 'border-mint-deep bg-mint-soft' : 'border-lavender-deep bg-lavender-soft'}">${st.solved ? correctOpt.emoji : '?'}</span>
+        ${r.sequence.map(e => `<span class="${box} bg-white border-2 border-lavender-mid">${picture(e)}</span>`).join('')}
+        <span class="${box} border-4 border-dashed ${st.solved ? 'border-mint-deep bg-mint-soft' : 'border-lavender-deep bg-lavender-soft'}">${st.solved ? picture(correctOpt.emoji) : '?'}</span>
       </div>`;
   }
 
@@ -58,7 +68,7 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
       return `<button type="button" data-opt="${o.id}" ${disabled ? 'disabled' : ''}
           aria-label="${o.label}${note}"
           class="card flex flex-col items-center justify-center gap-2 border-2 ${look} rounded-3xl p-4 ${o.emoji ? 'min-h-[8rem]' : 'min-h-[5rem]'} font-bold shadow-sm disabled:cursor-default">
-          ${o.emoji ? `<span class="text-5xl font-extrabold" aria-hidden="true">${o.emoji}</span>` : ''}
+          ${o.emoji ? `<span class="text-5xl sm:text-6xl font-extrabold whitespace-nowrap" aria-hidden="true">${picture(o.emoji)}</span>` : ''}
           <span class="option-label ${o.emoji ? 'text-lg' : 'text-xl sm:text-2xl font-extrabold'} text-center">${o.label}</span>
           ${isRight ? '<span aria-hidden="true">✅</span>' : ''}
         </button>`;
@@ -84,19 +94,30 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
       ? '<button type="button" data-quiz-next class="mt-4 px-6 py-3 rounded-full bg-sky-deep text-white font-extrabold hover:opacity-90">Наступна задачка ▶</button>'
       : '';
 
-    root.innerHTML = `
+    if (!root.querySelector('[data-role="quiz-picture"]')) root.innerHTML = SHELL;
+    const part = role => $(`[data-role="${role}"]`, root);
+    part('quiz-zone').className = `rounded-4xl border-2 ${themeOf(config.theme).zone} p-4 sm:p-8 text-center`;
+
+    // Сцену перемальовуємо лише тоді, коли вона справді змінилась: інакше анімація щоразу починалась би спочатку
+    const pictureKey = `${st.round}:${r.scene ? st.solved : ''}`;
+    if (pictureKey !== shownPicture) {
+      const sameRound = shownPicture && shownPicture.split(':')[0] === String(st.round);
+      shownPicture = pictureKey;
+      part('quiz-picture').innerHTML = pictureHTML(r);
+      if (sameRound) $('.scene', root)?.classList.add('is-changing');
+    }
+
+    part('quiz-progress').innerHTML = `
       <div class="flex flex-wrap items-center gap-3 mb-4">
         <div class="flex gap-2" aria-hidden="true">${dots}</div>
         <span class="font-bold">Задачка ${st.round + 1} з ${config.rounds.length}</span>
-      </div>
-      <div class="rounded-4xl border-2 ${themeOf(config.theme).zone} p-5 sm:p-8 text-center">
-        ${pictureHTML(r)}
+      </div>`;
+    part('quiz-question').innerHTML = `
         <p class="text-xl sm:text-2xl font-extrabold">${r.prompt}</p>
         ${sequenceHTML(r)}
         <div class="grid ${cols} gap-3 sm:gap-4 mt-5 max-w-3xl mx-auto">${optionsHTML(r)}</div>
-        ${hintBtn}
-      </div>
-      <div class="mt-5" role="status" aria-live="polite">${feedbackHTML(st.msg)}${nextRound}</div>`;
+        ${hintBtn}`;
+    part('quiz-status').innerHTML = feedbackHTML(st.msg) + nextRound;
   }
 
   function answer(optId) {

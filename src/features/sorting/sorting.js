@@ -10,6 +10,7 @@ import { sounds } from '../../core/audio.js';
 import { themeOf } from '../../config/themes.js';
 import { setFeedback } from '../../ui/feedback.js';
 import { reportCorrect, reportHint } from '../../core/session.js';
+import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
 const ACTIONS = `
@@ -72,7 +73,7 @@ export default {
         return `<button type="button" data-level="${l.id}" aria-pressed="${active}"
             class="flex flex-col items-start gap-1 px-5 py-3 rounded-3xl border-2 font-bold text-left
               ${active ? 'bg-lavender-soft border-lavender-deep' : 'bg-white border-lavender-mid hover:bg-lavender-soft'}">
-            <span class="text-lg">${l.icon} ${l.label} · ${l.categories.length} коробки</span>
+            <span class="text-lg">${picture(l.icon)} ${l.label} · ${l.categories.length} коробки</span>
             <span class="flex items-center gap-1 text-sm font-semibold text-ink/70">${chips}<span class="ml-1">${l.grade}</span></span>
           </button>`;
       }).join('');
@@ -87,7 +88,7 @@ export default {
         return `<div data-zone="${c.id}" role="button" tabindex="0"
             aria-label="Коробка: ${c.name}. ${c.hint}"
             class="zone rounded-3xl border-4 border-dashed ${t.zone} p-4 min-h-[14rem] flex flex-col">
-            <p class="font-extrabold text-xl ${t.title}"><span aria-hidden="true">${c.emoji}</span> ${c.name}</p>
+            <p class="font-extrabold text-xl ${t.title}"><span aria-hidden="true">${picture(c.emoji)}</span> ${c.name}</p>
             <p class="text-base mb-3 text-ink/80">${c.hint}</p>
             <div class="zone-items flex flex-wrap gap-3"></div>
           </div>`;
@@ -103,7 +104,7 @@ export default {
           aria-pressed="${selected}"
           aria-label="${item.name}${selected ? ', обрано' : ''}${review ? ', варто переглянути' : ''}"
           class="card ${selected ? 'is-selected' : ''} ${review ? 'needs-review' : ''} flex items-center gap-2 bg-white border-2 ${border} rounded-2xl px-4 py-3 text-lg font-bold shadow-sm cursor-grab min-h-[3.5rem]">
-          <span class="text-3xl" aria-hidden="true">${item.emoji}</span>
+          <span class="text-4xl" aria-hidden="true">${picture(item.emoji)}</span>
           <span>${item.name}</span>
           ${review ? '<span aria-hidden="true">🔍</span>' : ''}
         </button>`;

@@ -12,6 +12,9 @@ import robot from '../features/robot/robot.js';
 import cars from '../features/cars/cars.js';
 import binary from '../features/binary/binary.js';
 import match from '../features/match/match.js';
+import sudoku from '../features/sudoku/sudoku.js';
+import cipher from '../features/cipher/cipher.js';
+import talk from '../features/talk/talk.js';
 import { createQuizTask } from '../features/quiz/quiz-task.js';
 import { CORE_QUIZZES, THEME_QUIZZES } from '../data/quizzes/index.js';
 
@@ -23,6 +26,9 @@ export const TASKS = [
   robot,
   binary,
   match,
+  sudoku,
+  cipher,
+  talk,
   cars,
   ...THEME_QUIZZES.map(createQuizTask)
 ];
