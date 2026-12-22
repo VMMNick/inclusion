@@ -33,6 +33,12 @@
           <span id="effects-icon" aria-hidden="true">✨</span>
           <span id="effects-label" class="sr-only sm:not-sr-only">Ефекти увімкнено</span>
         </button>
+        <!-- Пора року на тлі (сніг, пелюстки, метелики, листя) -->
+        <button id="season-toggle" type="button"
+          class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-mint-soft border-2 border-mint-mid font-bold hover:bg-mint-mid">
+          <span id="season-icon" aria-hidden="true">❄️</span>
+          <span id="season-label" class="sr-only sm:not-sr-only">Тло: зима</span>
+        </button>
         <button id="sound-toggle" type="button" aria-pressed="false"
           class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-sky-soft border-2 border-sky-mid font-bold hover:bg-sky-mid">
           <span id="sound-icon" aria-hidden="true">🔇</span>
@@ -40,14 +46,17 @@
         </button>
       </div>
 
-      <nav aria-label="Кроки уроку" class="w-full lg:w-auto">
-        <ol id="stepper" class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5"></ol>
+      <nav aria-label="Кроки уроку" class="w-full min-w-0">
+        <ol id="stepper" class="stepper flex items-center gap-1 sm:gap-1.5"></ol>
       </nav>
     </div>
   </header>
 
   <!-- Сюди монтуються всі екрани -->
-  <main id="app" class="flex-1 w-full max-w-6xl mx-auto px-4 pt-6 sm:pt-10 pb-28"></main>
+  <main id="app" class="flex-1 w-full max-w-6xl mx-auto px-4 pt-6 sm:pt-10 pb-8"></main>
+
+  <!-- Сад успіхів: рослина за кожне виконане завдання (src/features/garden/) -->
+  <aside id="garden-strip" class="no-print w-full max-w-6xl mx-auto px-4 pb-28 hidden" aria-label="Сад успіхів"></aside>
 
   <!-- Вікно тематичного сертифіката -->
   <div id="cert-modal" class="hidden fixed inset-0 z-50 bg-ink/40 overflow-y-auto p-4" role="dialog" aria-modal="true" aria-labelledby="cm-title">

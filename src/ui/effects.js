@@ -138,6 +138,7 @@ export function mountEffects() {
   const count = $('#star-count');
 
   const renderToggle = () => {
+    document.documentElement.classList.toggle('fx-off', !session.effectsEnabled);
     btn.setAttribute('aria-pressed', String(session.effectsEnabled));
     $('#effects-icon').textContent = session.effectsEnabled ? '✨' : '⏸️';
     $('#effects-label').textContent = session.effectsEnabled ? 'Ефекти увімкнено' : 'Ефекти вимкнено';

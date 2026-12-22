@@ -1,0 +1,16 @@
+<fieldset class="mb-5">
+  <legend class="font-bold mb-2">Обери судоку:</legend>
+  <div data-role="puzzles" class="flex flex-wrap gap-3"></div>
+</fieldset>
+
+<div class="grid lg:grid-cols-2 gap-6 items-start">
+  <div data-role="grid" role="group" aria-label="Поле судоку, 4 рядки по 4 клітинки" class="sudoku-grid"></div>
+  <div>
+    <p class="font-bold mb-2">1) Натисни порожню клітинку.</p>
+    <p class="font-bold mb-3">2) Обери для неї картинку:</p>
+    <div data-role="palette" class="grid grid-cols-4 lg:grid-cols-2 gap-3 max-w-sm mb-4"></div>
+    <button type="button" data-action="hint" class="px-5 py-2 rounded-full bg-white border-2 border-butter-mid font-bold hover:bg-butter-soft disabled:opacity-40">💡 Підказка: заповнити одну клітинку</button>
+  </div>
+</div>
+
+<div data-role="feedback" role="status" aria-live="polite" class="mt-5"></div>

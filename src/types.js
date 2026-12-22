@@ -13,12 +13,24 @@
  */
 
 /**
+ * Анімована сцена (докладно — у src/ui/scene/scene.js).
+ * @typedef {Object} Scene
+ * @property {string} bg          Фон із src/ui/scene/backgrounds.js
+ * @property {string[]} [actors]  «картинка X Y розмір рух [затримка] [flip]» — видно завжди
+ * @property {string[]} [before]  Лише до правильної відповіді
+ * @property {string[]} [after]   Лише після правильної відповіді
+ * @property {string} [bgAfter]   Фон після правильної відповіді
+ * @property {{type:'chat'|'news'|'password'|'photo'} & Record<string, any>} [card]
+ */
+
+/**
  * @typedef {Object} QuizRound
  * @property {string} prompt            Питання
  * @property {string} correct           id правильного варіанта
  * @property {string} explain           Пояснення після правильної відповіді
  * @property {QuizOption[]} options     2–4 варіанти
- * @property {string} [picture]         Велике емодзі над питанням
+ * @property {string} [picture]         Велике емодзі над питанням (якщо немає scene)
+ * @property {Scene} [scene]            Анімована сцена над питанням
  * @property {string[]} [sequence]      Ряд для «Що буде далі?»
  * @property {string} [sequenceLabel]   Опис ряду для екранного читача
  * @property {string} [carId]           Фото машини замість picture (лише для «Машин»)

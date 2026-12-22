@@ -4,6 +4,7 @@
 import { CERTS } from '../../data/certificates.js';
 import { themeOf } from '../../config/themes.js';
 import { escapeHTML, todayText } from '../../core/dom.js';
+import { picture } from '../../ui/pictures.js';
 import { session } from '../../core/session.js';
 
 /** Звання й орнамент для завдання (з запасним варіантом). */
@@ -28,11 +29,11 @@ export function nameHTML(name = session.studentName) {
 export function certificateCardHTML(task) {
   const c = certFor(task);
   const th = themeOf(task.theme);
-  const row = Array.from({ length: 8 }, (_, i) => `<span>${c.decor[i % c.decor.length]}</span>`).join('');
+  const row = Array.from({ length: 8 }, (_, i) => `<span>${picture(c.decor[i % c.decor.length])}</span>`).join('');
   return `
     <div class="rounded-4xl border-[10px] border-double ${th.zone} px-4 py-6 sm:p-10 text-center bg-white overflow-hidden">
       <p class="cert-decor mb-4 select-none" aria-hidden="true">${row}</p>
-      <div class="text-7xl mb-2" aria-hidden="true">${task.icon}</div>
+      <div class="text-7xl mb-2" aria-hidden="true">${picture(task.icon)}</div>
       <p class="uppercase tracking-widest font-bold ${th.title} mb-1">Сертифікат</p>
       <h2 id="cm-title" tabindex="-1" class="cert-title font-extrabold mb-4 ${th.title}">${c.title}</h2>
       <p class="text-lg mb-2">вручається</p>

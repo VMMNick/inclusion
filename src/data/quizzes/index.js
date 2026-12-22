@@ -2,7 +2,7 @@
  * Усі категорії-вікторини в порядку показу.
  * Щоб додати нову категорію:
  *   1) створіть файл у цій папці за зразком будь-якого наявного (наприклад, space.js);
- *   2) імпортуйте його тут і допишіть у масив QUIZ_CATEGORIES;
+ *   2) імпортуйте його тут і допишіть у масив THEME_QUIZZES;
  *   3) за бажанням додайте звання сертифіката в src/data/certificates.js.
  * Розділ, картка у виборі завдань, кнопки навігації й сертифікат з'являться самі.
  */
@@ -23,11 +23,14 @@ import music from './music.js';
 import emotions from './emotions.js';
 import files from './files.js';
 import plants from './plants.js';
+import ai from './ai.js';
+import news from './news.js';
+import winter from './winter.js';
 
 /** Вікторини, що йдуть одразу після «Алгоритму» */
 export const CORE_QUIZZES = [odd, pattern, truth];
 
 /** Тематичні категорії, що йдуть після «Машин» */
-export const THEME_QUIZZES = [safety, keyboard, math, animals, time, ukraine, colors, space, jobs, traffic, music, emotions, files, plants];
+export const THEME_QUIZZES = [safety, ai, news, winter, keyboard, math, animals, time, ukraine, colors, space, jobs, traffic, music, emotions, files, plants];
 
 export const QUIZ_CATEGORIES = [...CORE_QUIZZES, ...THEME_QUIZZES];
