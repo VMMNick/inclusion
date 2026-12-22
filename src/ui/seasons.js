@@ -1,10 +1,11 @@
 /**
  * Пори року на тлі: сніг, пелюстки, листочки або осіннє листя повільно падають за сторінкою.
- * Спершу — пора року за календарем. Кнопка в шапці перемикає її або вимикає.
+ * Спершу — пора року за календарем. Кнопка в налаштуваннях перемикає її або вимикає.
  * Разом з усіма рухами зникає, коли «✨ Ефекти» вимкнено чи система просить «менше руху».
  */
 import { $, htmlToElement } from '../core/dom.js';
 import { sounds } from '../core/audio.js';
+import { load, store } from '../core/storage.js';
 import { picture } from './pictures.js';
 
 const flake = '<svg viewBox="-10 -10 20 20"><g stroke="#9DC3E6" stroke-width="1.5" stroke-linecap="round">' +
@@ -27,7 +28,9 @@ export function mountSeasons(now = new Date()) {
   const layer = htmlToElement('<div id="season" aria-hidden="true"></div>');
   document.body.append(layer);
   const btn = $('#season-toggle');
-  let index = SEASONS.indexOf(seasonForMonth(now.getMonth()));
+  // Вибір дитини, а якщо його не було — пора року за календарем
+  const saved = SEASONS.find(s => s.id === load('settings').season);
+  let index = SEASONS.indexOf(saved || seasonForMonth(now.getMonth()));
 
   function render() {
     const s = SEASONS[index];
@@ -41,6 +44,7 @@ export function mountSeasons(now = new Date()) {
   }
   btn.addEventListener('click', () => {
     index = (index + 1) % SEASONS.length;
+    store('settings', { ...load('settings'), season: SEASONS[index].id });
     sounds.toggle();
     render();
   });

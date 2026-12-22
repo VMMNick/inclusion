@@ -4,11 +4,11 @@
  * Без таймера й без «помилок»: сума видно одразу, підказка м'яка.
  */
 import template from './binary.html?raw';
-import { BINARY_ROUNDS, LAMP_VALUES } from '../../data/binary-rounds.js';
+import { binaryRounds, LAMP_VALUES } from '../../data/binary-rounds.js';
 import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback, progressDotsHTML } from '../../ui/feedback.js';
-import { reportCorrect } from '../../core/session.js';
+import { reportCorrect, session } from '../../core/session.js';
 import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
@@ -38,6 +38,10 @@ const state = {
 
 let view = null;
 
+const rounds = () => binaryRounds(session.level);
+/** На складнішому рівні суму рахує сам учень */
+const sumHidden = () => session.level === 'hard';
+
 /** @type {import('../../types.js').TaskModule} */
 export default {
   key: 'binary',
@@ -49,7 +53,7 @@ export default {
   intro: 'Комп’ютер записує числа <b>лампочками</b>: світиться — це <b>1</b>, не світиться — <b>0</b>. Увімкни лампочки так, щоб разом вийшло потрібне число.',
   skill: 'знає, як комп’ютер записує числа',
   template,
-  awardNote: () => `💡 Складено чисел лампочками: ${state.solved.size} з ${BINARY_ROUNDS.length}`,
+  awardNote: () => `💡 Складено чисел лампочками: ${state.solved.size} з ${rounds().length}`,
 
   mount({ body, nextButton, complete }) {
     const el = {
@@ -63,7 +67,7 @@ export default {
       actions: $('[data-role="round-actions"]', body)
     };
     const say = msg => setFeedback(el.feedback, msg);
-    const round = () => BINARY_ROUNDS[state.round];
+    const round = () => rounds()[state.round];
     const isSolved = () => state.solved.has(state.round);
 
     function renderLamps() {
@@ -85,13 +89,13 @@ export default {
     }
 
     function renderTotals() {
-      el.sum.textContent = String(lampsSum(state.on));
+      el.sum.textContent = sumHidden() && !isSolved() ? '?' : String(lampsSum(state.on));
       el.code.textContent = lampsCode(state.on);
     }
 
     function renderRound() {
       const r = round();
-      el.dots.innerHTML = progressDotsHTML(BINARY_ROUNDS.length, state.round, i => state.solved.has(i));
+      el.dots.innerHTML = progressDotsHTML(rounds().length, state.round, i => state.solved.has(i));
       el.story.textContent = `${r.story} Склади число ${r.target}.`;
       el.things.innerHTML = picture(r.emoji.repeat(r.target));
       renderLamps();
@@ -114,7 +118,7 @@ export default {
         sounds.success();
         renderRound();
         reportCorrect(el.sum);
-        const last = state.solved.size === BINARY_ROUNDS.length;
+        const last = state.solved.size === rounds().length;
         say({ tone: 'ok', text: `Так! ${target} — це код <b class="font-mono">${lampsCode(state.on)}</b> 🎉` });
         if (last) {
           complete();
@@ -132,7 +136,9 @@ export default {
       renderLamps();
       focusQuietly($(`[data-lamp="${i}"]`, body));
       pop($(`[data-lamp="${i}"]`, body));
-      if (sum > target) {
+      if (sumHidden()) {
+        say({ tone: 'info', text: `Полічи крапочки біля ввімкнених лампочок. Треба ${target}.` });
+      } else if (sum > target) {
         say({ tone: 'hint', text: `Зараз ${sum} — це більше, ніж ${target}. Спробуй вимкнути велику лампочку і ввімкнути менші.` });
       } else {
         say({ tone: 'info', text: `Зараз ${sum}. Треба ${target}: бракує ${target - sum}.` });
@@ -150,7 +156,7 @@ export default {
 
     el.actions.addEventListener('click', e => {
       if (!e.target.closest('[data-action="next-round"]')) return;
-      const next = BINARY_ROUNDS.findIndex((_, i) => !state.solved.has(i));
+      const next = rounds().findIndex((_, i) => !state.solved.has(i));
       startRound(next < 0 ? 0 : next);
       focusQuietly($('[data-lamp="0"]', body));
     });

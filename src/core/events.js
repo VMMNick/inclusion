@@ -6,6 +6,8 @@
  *   'session:reset'             — «Пройти ще раз»
  *   'name:changed'    { name }  — змінилось ім’я на сертифікаті
  *   'selection:changed'         — змінився набір обраних завдань
+ *   'level:changed'   { level } — інша складність
+ *   'voice:changed'             — знайшовся (або зник) український голос
  *   'page:changed'    { index, key } — відкрито інший екран
  *   'answer:correct'  { target } — правильна відповідь (іскорки, +1 ⭐, похвала Робо)
  *   'answer:hint'               — невдала спроба (Робо підбадьорює)

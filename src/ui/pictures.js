@@ -17,6 +17,15 @@ const PICS = Object.fromEntries(
   Object.entries(files).map(([path, url]) => [path.split('/').pop().replace('.webp', ''), url])
 );
 
+/**
+ * Картинки, які вже завантажились. Нову картинку вантажимо, коли її видно (loading="lazy"),
+ * а показану раніше малюємо одразу, щоб вона не блимала, коли завдання оновлюється.
+ */
+const shown = new Set();
+if (typeof document !== 'undefined') {
+  document.addEventListener('load', e => { if (e.target instanceof HTMLImageElement) shown.add(e.target.getAttribute('src')); }, true);
+}
+
 /** '🐻‍❄️' → '1f43b-200d-2744' (без службового символу FE0F). */
 export const codeOf = str =>
   [...str].map(ch => ch.codePointAt(0).toString(16)).filter(code => code !== 'fe0f').join('-');
@@ -34,7 +43,7 @@ export const hasPicture = str => str in ART || !!personFrom(str) || codeOf(str) 
 function one(symbol) {
   if (ART[symbol]) return `<span class="pic">${ART[symbol]()}</span>`;
   const src = PICS[codeOf(symbol)];
-  return src ? `<img class="pic" src="${src}" alt="" draggable="false" />` : escapeHTML(symbol);
+  return src ? `<img class="pic" src="${src}" alt="" draggable="false"${src.startsWith('data:') || shown.has(src) ? '' : ' loading="lazy"'} />` : escapeHTML(symbol);
 }
 
 /**

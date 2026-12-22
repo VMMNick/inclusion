@@ -15,6 +15,9 @@ import match from '../features/match/match.js';
 import sudoku from '../features/sudoku/sudoku.js';
 import cipher from '../features/cipher/cipher.js';
 import talk from '../features/talk/talk.js';
+import rhythm from '../features/rhythm/rhythm.js';
+import treasure from '../features/treasure/treasure.js';
+import shop from '../features/shop/shop.js';
 import { createQuizTask } from '../features/quiz/quiz-task.js';
 import { CORE_QUIZZES, THEME_QUIZZES } from '../data/quizzes/index.js';
 
@@ -29,6 +32,9 @@ export const TASKS = [
   sudoku,
   cipher,
   talk,
+  rhythm,
+  treasure,
+  shop,
   cars,
   ...THEME_QUIZZES.map(createQuizTask)
 ];

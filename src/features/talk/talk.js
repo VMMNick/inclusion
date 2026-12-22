@@ -7,7 +7,7 @@ import { TALKS } from '../../data/talks.js';
 import { $, focusQuietly, escapeHTML } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback, progressDotsHTML } from '../../ui/feedback.js';
-import { reportCorrect } from '../../core/session.js';
+import { reportCorrect, session } from '../../core/session.js';
 import { picture } from '../../ui/pictures.js';
 import { sceneHTML } from '../../ui/scene/scene.js';
 
@@ -26,7 +26,13 @@ export default {
 
   mount({ body, nextButton, complete }) {
     const part = role => $(`[data-role="${role}"]`, body);
-    const talk = () => TALKS[state.round];
+    /** На легшому рівні — дві відповіді замість трьох */
+    const talk = () => {
+      const t = TALKS[state.round];
+      if (session.level !== 'easy') return t;
+      const other = t.options.find(o => !o.good);
+      return { ...t, options: t.options.filter(o => o.good || o === other) };
+    };
 
     function render() {
       const t = talk();

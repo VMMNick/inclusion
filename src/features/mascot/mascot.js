@@ -13,6 +13,7 @@ import { $, htmlToElement } from '../../core/dom.js';
 import { on } from '../../core/events.js';
 import { session } from '../../core/session.js';
 import { sounds } from '../../core/audio.js';
+import { speakButton } from '../../ui/speak-button.js';
 import { pop } from '../../ui/effects.js';
 
 /** Наступна фраза зі списку без повторів підряд (по колу). */
@@ -24,8 +25,9 @@ function cycler(list) {
 export function mountMascot() {
   const root = htmlToElement(`
     <div id="mascot" class="no-print fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 flex items-end gap-2 pointer-events-none">
-      <div data-role="bubble" class="hidden max-w-[12rem] sm:max-w-xs bg-white border-2 border-lavender-mid rounded-3xl rounded-br-md px-3 py-2 sm:px-4 sm:py-3 shadow-md text-sm sm:text-base font-bold relative">
+      <div data-role="bubble" data-speak-scope class="hidden max-w-[12rem] sm:max-w-xs bg-white border-2 border-lavender-mid rounded-3xl rounded-br-md px-3 py-2 sm:px-4 sm:py-3 shadow-md text-sm sm:text-base font-bold relative">
         <span data-role="text"></span>
+        <span class="pointer-events-auto">${speakButton('message')}</span>
         <button type="button" data-role="close" aria-label="Сховати повідомлення Робо"
           class="pointer-events-auto absolute -top-3 -left-3 w-7 h-7 rounded-full bg-white border-2 border-lavender-mid text-sm leading-none hover:bg-lavender-soft">✕</button>
       </div>

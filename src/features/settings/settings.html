@@ -1,0 +1,37 @@
+<div class="grid gap-5">
+  <fieldset><legend class="font-bold mb-2">Розмір тексту</legend>
+    <div data-setting="text" class="flex flex-wrap gap-2">
+      <button type="button" class="choice" data-value="m">Звичайний</button>
+      <button type="button" class="choice" data-value="l">Більший</button>
+      <button type="button" class="choice" data-value="xl">Найбільший</button>
+    </div></fieldset>
+  <fieldset><legend class="font-bold mb-2">Шрифт</legend>
+    <div data-setting="font" class="flex flex-wrap gap-2">
+      <button type="button" class="choice" data-value="normal">Звичайний</button>
+      <button type="button" class="choice font-easy-sample" data-value="easy">Для легшого читання</button>
+    </div>
+    <p class="mt-2 text-base text-ink/80">Чіткі літери, які важче сплутати, і більші проміжки між ними.</p></fieldset>
+  <fieldset><legend class="font-bold mb-2">Кольори</legend>
+    <div data-setting="colors" class="flex flex-wrap gap-2">
+      <button type="button" class="choice" data-value="normal">Звичайні</button>
+      <button type="button" class="choice" data-value="calm">Спокійніші</button>
+    </div></fieldset>
+  <fieldset><legend class="font-bold mb-2">Рухи й тло</legend>
+    <div class="flex flex-wrap gap-2">
+      <button id="effects-toggle" type="button" class="choice"><span id="effects-icon" aria-hidden="true">✨</span> <span id="effects-label"></span></button>
+      <button id="season-toggle" type="button" class="choice"><span id="season-icon" aria-hidden="true">❄️</span> <span id="season-label"></span></button>
+    </div></fieldset>
+  <fieldset><legend class="font-bold mb-2">Читання вголос</legend>
+    <div data-role="voice-on">
+      <div data-setting="rate" class="flex flex-wrap gap-2">
+        <button type="button" class="choice" data-value="normal">Звичайно</button>
+        <button type="button" class="choice" data-value="slow">Повільно</button>
+        <button type="button" class="choice" data-action="voice-sample">▶ Послухати</button>
+      </div>
+      <p data-role="voice-name" class="mt-2 text-base text-ink/80"></p>
+    </div>
+    <div data-role="voice-off" class="border-2 border-butter-mid bg-butter-soft rounded-3xl px-4 py-3">
+      <p class="font-bold">У цьому браузері немає українського голосу, тому кнопок «Прочитати» не видно.</p>
+      <p class="mt-1">На комп’ютері з Windows відкрий сторінку в Microsoft Edge з інтернетом. На телефоні чи планшеті додай українську мову в налаштуваннях озвучення тексту.</p>
+    </div></fieldset>
+</div>

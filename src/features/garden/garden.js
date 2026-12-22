@@ -1,5 +1,5 @@
 /**
- * «Сад успіхів»: за кожне виконане завдання виростає рослина.
+ * «Сад успіхів»: за кожне виконане завдання виростає рослина. Сад зберігається на пристрої.
  * Місце й вид рослини залежать лише від порядку виконання та ключа завдання, тож сад передбачуваний.
  * Після кількох рослин прилітають гості: метелик, бджілка, пташка.
  */
@@ -23,7 +23,7 @@ const GUESTS = [
   { from: 20, emoji: '🐿️', x: 8, y: 84, size: 6 }, { from: 25, emoji: '🌈', x: 50, y: 22, size: 16 }
 ];
 
-const order = () => [...session.completed];
+const order = () => [...session.garden];
 
 /** Рослина завдання: за чергою виконання, щоб сусідні рослини були різні. */
 export function plantFor(key, keys = order()) {
@@ -50,7 +50,7 @@ export function gardenHTML({ big = false, newest = null } = {}) {
 }
 
 export function gardenText() {
-  const n = session.completed.size;
+  const n = session.garden.size;
   return n ? `Рослин у саду: ${n}` : 'Тут виросте перша рослина, коли ти виконаєш завдання';
 }
 
@@ -59,7 +59,7 @@ export function mountGarden() {
   const strip = $('#garden-strip');
   let onAward = false;
   const render = (newest = null) => {
-    strip.classList.toggle('hidden', !session.completed.size || onAward);
+    strip.classList.toggle('hidden', !session.garden.size || onAward);
     strip.innerHTML = `<p class="font-bold mb-2">🌱 Сад успіхів. ${gardenText()}</p>${gardenHTML({ newest })}`;
   };
   on('task:completed', ({ key }) => { render(key); });

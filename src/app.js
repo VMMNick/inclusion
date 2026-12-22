@@ -4,7 +4,7 @@
  */
 import { $ } from './core/dom.js';
 import { on } from './core/events.js';
-import { session, completeTask, setSelected, setStudentName, resetProgress } from './core/session.js';
+import { session, completeTask, setStudentName, resetProgress } from './core/session.js';
 import { mountSoundToggle } from './core/audio.js';
 import { createRouter } from './core/router.js';
 import { createTaskSection, sectionId } from './ui/task-section.js';
@@ -15,6 +15,12 @@ import { mountCertificateModal } from './features/certificates/certificate-modal
 import { mountEffects } from './ui/effects.js';
 import { mountGarden } from './features/garden/garden.js';
 import { mountSeasons } from './ui/seasons.js';
+import { mountSpeech } from './core/speech.js';
+import { parseLesson } from './core/lesson.js';
+import { restoreProgress, applyChoice, watchProgress } from './core/progress.js';
+import { mountSettings } from './features/settings/settings.js';
+import { mountCalm } from './features/calm/calm.js';
+import { mountTeacher } from './features/teacher/teacher.js';
 import { mountMascot } from './features/mascot/mascot.js';
 
 /** @param {import('./types.js').TaskModule[]} tasks */
@@ -22,11 +28,27 @@ export function createApp(tasks) {
   const main = $('#app');
   const taskByKey = key => tasks.find(t => t.key === key);
 
-  // За замовчуванням обрано все
-  setSelected(tasks.map(t => t.key));
+  const keys = tasks.map(t => t.key);
+
+  // Урок за посиланням учителя і збережений прогрес — до того, як завдання намалюються
+  restoreProgress(keys, parseLesson(window.location.hash, keys));
+
+  const restart = () => {
+    resetProgress();
+    tasks.forEach(t => t.reset());
+    setStudentName('');
+    router.goTo(0);
+  };
+  const leaveLesson = () => {
+    session.lesson = null;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    applyChoice(keys);
+    tasks.forEach(t => t.reset());
+    router.goTo(0);
+  };
 
   // 1. Вітання
-  const welcome = createWelcome(tasks, { onStart: () => router.start() });
+  const welcome = createWelcome(tasks, { onStart: () => router.start(), onRestart: restart, onLeaveLesson: leaveLesson });
   main.append(welcome.section);
 
   // 2. Розділи завдань
@@ -38,14 +60,7 @@ export function createApp(tasks) {
   }
 
   // 3. Нагорода
-  const award = createFinalAward(tasks, {
-    onRestart: () => {
-      resetProgress();
-      tasks.forEach(t => t.reset());
-      setStudentName('');
-      router.goTo(0);
-    }
-  });
+  const award = createFinalAward(tasks, { onRestart: restart });
   main.append(award.section);
 
   // Порядок екранів
@@ -56,12 +71,25 @@ export function createApp(tasks) {
   ];
   const router = createRouter(pages);
 
+  mountSettings();                       // тут живуть кнопки ефектів і тла, тому — першим
+  mountCalm();
+  mountTeacher(tasks);
   mountSoundToggle();
   mountEffects();
   mountSeasons();
   mountGarden();
   mountMascot();
   mountCertificateModal(taskByKey);
+
+  mountSpeech();
+  watchProgress(keys);
+
+  // Інша складність — завдання починаються спочатку (виконані лишаються виконаними)
+  on('level:changed', () => tasks.forEach(t => t.reset()));
+  // Відкрили інший урок у тій самій вкладці
+  window.addEventListener('hashchange', () => {
+    if (parseLesson(window.location.hash, keys)?.id !== session.lesson?.id) window.location.reload();
+  });
 
   // Панель кроків оновлюється, коли щось змінюється
   on('task:completed', router.renderStepper);

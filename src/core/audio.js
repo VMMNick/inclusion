@@ -38,6 +38,8 @@ export const sounds = {
   hint:    () => playChime([440, 392], { dur: 0.45, vol: 0.05 }),
   right:   () => playChime([659.25, 783.99], { dur: 0.4 }),
   success: () => playChime([523.25, 659.25, 783.99, 1046.5], { gap: 0.13, dur: 0.7 }),
+  /** Один інструмент у «Повтори ритм» */
+  note:    freq => playChime([freq], { dur: 0.35, vol: 0.09 }),
   toggle:  () => playChime([783.99], { dur: 0.25, vol: 0.05 })
 };
 

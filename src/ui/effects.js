@@ -10,6 +10,7 @@
 import { $, prefersReducedMotion } from '../core/dom.js';
 import { on } from '../core/events.js';
 import { session } from '../core/session.js';
+import { load, store } from '../core/storage.js';
 
 const PASTELS = ['#C5E0F7', '#C3EBD3', '#DCD0F2', '#FBE7AE', '#F6D5C2', '#F3D0DC', '#BDE5E1', '#DAECB6',
   '#4F7FA8', '#3F8A63', '#6E5A9C', '#D9B44A'];
@@ -127,11 +128,12 @@ export function confetti() {
 }
 
 /**
- * Кнопка «✨ Ефекти», лічильник зірочок і підписка на події.
+ * Кнопка «✨ Ефекти» (у налаштуваннях), лічильник зірочок і підписка на події.
  * За замовчуванням ефекти ввімкнені, але якщо в системі обрано «менше руху» — вимкнені.
  */
 export function mountEffects() {
-  session.effectsEnabled = !prefersReducedMotion();
+  const saved = load('settings').effects;
+  session.effectsEnabled = typeof saved === 'boolean' ? saved : !prefersReducedMotion();
 
   const btn = $('#effects-toggle');
   const counter = $('#star-counter');
@@ -145,9 +147,11 @@ export function mountEffects() {
   };
   btn.addEventListener('click', () => {
     session.effectsEnabled = !session.effectsEnabled;
+    store('settings', { ...load('settings'), effects: session.effectsEnabled });
     renderToggle();
   });
   renderToggle();
+  count.textContent = String(session.stars);
 
   on('stars:changed', async ({ added, target }) => {
     if (added > 0 && target) await flyStar(target, counter);

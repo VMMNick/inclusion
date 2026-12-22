@@ -7,7 +7,8 @@ import { ALGO_TOPICS } from '../../data/algorithm-topics.js';
 import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
-import { reportCorrect, reportHint } from '../../core/session.js';
+import { reportCorrect, reportHint, session } from '../../core/session.js';
+import { algorithmStart } from '../../core/levels.js';
 import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
@@ -20,12 +21,17 @@ const state = {
   /** @type {string[]} поточний порядок id кроків */
   order: [],
   checked: false,
+  /** показувати ✅ і 🔍 біля кроків (на складнішому рівні — лише кількість) */
+  marks: true,
   /** алгоритм щойно складено — кроки «оживають» по черзі */
   playing: false,
   solved: new Set()
 };
 
 let view = null;
+
+/** На складнішому рівні починаємо з найдовшого алгоритму. */
+const firstTopic = () => (session.level === 'hard' ? ALGO_TOPICS.at(-1) : ALGO_TOPICS[0]).id;
 
 const topic = () => ALGO_TOPICS.find(t => t.id === state.topicId);
 const stepById = id => topic().steps.find(s => s.id === id);
@@ -86,15 +92,16 @@ export default {
       const last = state.order.length - 1;
       el.steps.innerHTML = state.order.map((id, idx) => {
         const s = stepById(id);
-        const correct = state.checked && correctIndex(id) === idx;
-        const look = state.checked
+        const checked = state.checked && state.marks;
+        const correct = checked && correctIndex(id) === idx;
+        const look = checked
           ? (correct ? 'border-mint-mid bg-mint-soft' : 'border-butter-mid bg-butter-soft')
           : 'border-lavender-mid bg-white';
         return `<li ${state.playing ? `style="animation-delay:${idx * 0.7}s"` : ''} class="${state.playing ? 'step-play ' : ''}flex items-center gap-3 border-2 ${look} rounded-3xl p-3 sm:p-4 shadow-sm">
             <span class="flex-none w-10 h-10 rounded-full bg-lavender-soft border-2 border-lavender-mid flex items-center justify-center font-extrabold text-lg" aria-hidden="true">${idx + 1}</span>
             <span class="text-4xl sm:text-5xl" aria-hidden="true">${picture(s.emoji)}</span>
             <span class="flex-1 text-lg font-bold">${s.text}</span>
-            ${state.checked ? `<span aria-hidden="true" class="text-xl">${correct ? '✅' : '🔍'}</span>` : ''}
+            ${checked ? `<span aria-hidden="true" class="text-xl">${correct ? '✅' : '🔍'}</span>` : ''}
             <span class="flex gap-2">
               <button type="button" data-move="up" data-id="${id}" ${idx === 0 ? 'disabled' : ''}
                 aria-label="Підняти крок «${s.text}» вище"
@@ -108,7 +115,7 @@ export default {
     }
 
     function restart() {
-      state.order = [...topic().start];
+      state.order = algorithmStart(topic(), session.level);
       state.checked = false;
       say(null);
       renderTopics();
@@ -120,6 +127,7 @@ export default {
       const total = state.order.length;
       const correct = countCorrect(topic(), state.order);
       state.playing = correct === total;
+      state.marks = session.level !== 'hard' || correct === total;
       renderSteps();
       state.playing = false;
       if (correct === total) {
@@ -135,7 +143,7 @@ export default {
       } else {
         sounds.hint();
         reportHint();
-        say({ tone: 'hint', text: `На своїх місцях: <b>${correct} з ${total}</b> ✅. Кроки з 🔍 спробуй пересунути.
+        say({ tone: 'hint', text: `На своїх місцях: <b>${correct} з ${total}</b> ✅. ${state.marks ? 'Кроки з 🔍 спробуй пересунути.' : 'Прочитай кроки ще раз по порядку.'}
           <br><span class="text-base">Підказка: що треба зробити найпершим?</span>` });
       }
     }
@@ -168,14 +176,15 @@ export default {
     $('[data-action="check"]', section).addEventListener('click', check);
     $('[data-action="reset"]', section).addEventListener('click', restart);
 
+    state.topicId = firstTopic();
     view = { restart };
     restart();
   },
 
-  /** «Пройти ще раз»: перша тема, усе з початку. */
+  /** «Пройти ще раз» або інша складність: перша тема, усе з початку. */
   reset() {
     state.solved.clear();
-    state.topicId = ALGO_TOPICS[0].id;
+    state.topicId = firstTopic();
     view?.restart();
   }
 };

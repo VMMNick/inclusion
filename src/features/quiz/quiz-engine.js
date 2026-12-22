@@ -6,31 +6,37 @@
  */
 import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
-import { reportCorrect, reportHint } from '../../core/session.js';
+import { reportCorrect, reportHint, session } from '../../core/session.js';
+import { quizRounds } from '../../core/levels.js';
 import { themeOf } from '../../config/themes.js';
 import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
 import { picture } from '../../ui/pictures.js';
+import { speakButton } from '../../ui/speak-button.js';
 import { sceneHTML } from '../../ui/scene/scene.js';
 
 const SHELL = `
   <div data-role="quiz-progress"></div>
-  <div data-role="quiz-zone"><div data-role="quiz-picture"></div><div data-role="quiz-question"></div></div>
+  <div data-role="quiz-zone" data-speak-scope><div data-role="quiz-picture"></div><div data-role="quiz-question"></div></div>
   <div data-role="quiz-status" class="mt-5" role="status" aria-live="polite"></div>`;
 
 /**
  * @param {Object} opts
  * @param {HTMLElement} opts.root                  Куди малювати вікторину
- * @param {{ theme: string, hint: string, rounds: import('../../types.js').QuizRound[] }} opts.config
+ * @param {{ theme: string, hint: string, rounds: import('../../types.js').QuizRound[], hardRounds?: import('../../types.js').QuizRound[] }} opts.config
+ *   Замість rounds можна передати roundsFor(level) — тоді задачки для рівня складності будує саме завдання.
  * @param {() => void} opts.onComplete             Усі задачки розв’язано
  * @param {() => HTMLElement | null} [opts.getFocusAfterComplete]
  * @param {(round: import('../../types.js').QuizRound) => string} [opts.renderPicture]  Власна картинка (напр. фото машини)
  */
 export function createQuiz({ root, config, onComplete, getFocusAfterComplete, renderPicture }) {
   let st;
+  /** задачки поточного рівня складності */
+  let rounds = [];
   let shownPicture = '';
 
   function reset() {
     shownPicture = '';
+    rounds = config.roundsFor ? config.roundsFor(session.level) : quizRounds(config, session.level);
     st = { round: 0, solved: false, wrong: new Set(), hidden: new Set(), done: false, msg: null };
     render();
   }
@@ -82,14 +88,14 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
   }
 
   function render() {
-    const r = config.rounds[st.round];
+    const r = rounds[st.round];
     const canHint = !st.solved && removableOptions(r).length > 0;
     const hintBtn = canHint
-      ? '<button type="button" data-quiz-hint class="mt-5 px-5 py-2 rounded-full bg-white border-2 border-butter-mid font-bold hover:bg-butter-soft">💡 Підказка: прибрати один зайвий варіант</button>'
+      ? '<button type="button" data-quiz-hint data-noread class="mt-5 px-5 py-2 rounded-full bg-white border-2 border-butter-mid font-bold hover:bg-butter-soft">💡 Підказка: прибрати один зайвий варіант</button>'
       : '';
     const n = r.options.length;
     const cols = n === 2 ? 'grid-cols-2' : n === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4';
-    const dots = progressDotsHTML(config.rounds.length, st.round, i => i < st.round || (i === st.round && st.solved));
+    const dots = progressDotsHTML(rounds.length, st.round, i => i < st.round || (i === st.round && st.solved));
     const nextRound = st.solved && !st.done
       ? '<button type="button" data-quiz-next class="mt-4 px-6 py-3 rounded-full bg-sky-deep text-white font-extrabold hover:opacity-90">Наступна задачка ▶</button>'
       : '';
@@ -110,21 +116,21 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
     part('quiz-progress').innerHTML = `
       <div class="flex flex-wrap items-center gap-3 mb-4">
         <div class="flex gap-2" aria-hidden="true">${dots}</div>
-        <span class="font-bold">Задачка ${st.round + 1} з ${config.rounds.length}</span>
+        <span class="font-bold">Задачка ${st.round + 1} з ${rounds.length}</span>
       </div>`;
     part('quiz-question').innerHTML = `
-        <p class="text-xl sm:text-2xl font-extrabold">${r.prompt}</p>
+        <div class="flex items-center justify-center gap-3"><p class="text-xl sm:text-2xl font-extrabold">${r.prompt}</p>${speakButton('question')}</div>
         ${sequenceHTML(r)}
-        <div class="grid ${cols} gap-3 sm:gap-4 mt-5 max-w-3xl mx-auto">${optionsHTML(r)}</div>
+        <div class="quiz-options grid ${cols} gap-3 sm:gap-4 mt-5 max-w-3xl mx-auto">${optionsHTML(r)}</div>
         ${hintBtn}`;
     part('quiz-status').innerHTML = feedbackHTML(st.msg) + nextRound;
   }
 
   function answer(optId) {
-    const r = config.rounds[st.round];
+    const r = rounds[st.round];
     if (optId === r.correct) {
       st.solved = true;
-      const last = st.round === config.rounds.length - 1;
+      const last = st.round === rounds.length - 1;
       const correctEl = () => $(`[data-opt="${r.correct}"]`, root);
       if (last) {
         st.done = true;
@@ -153,7 +159,7 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
 
   /** Прибрати один зайвий варіант (детерміновано — перший із можливих). */
   function useHint() {
-    const r = config.rounds[st.round];
+    const r = rounds[st.round];
     const [option] = removableOptions(r);
     if (!option) return;
     st.hidden.add(option.id);

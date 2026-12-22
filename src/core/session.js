@@ -1,7 +1,7 @@
 /**
  * Стан уроку, спільний для всіх модулів.
  * Власний стан кожного завдання (картки, програма робота…) живе в модулі завдання.
- * Нічого не зберігається між відкриттями сторінки — це свідомо (приватність дітей).
+ * Що з цього зберігається на пристрої, вирішує core/progress.js (ім’я — ні).
  */
 import { emit } from './events.js';
 
@@ -10,6 +10,12 @@ export const session = {
   selected: new Set(),
   /** @type {Set<string>} виконані завдання */
   completed: new Set(),
+  /** @type {Set<string>} завдання, за які в саду вже росте рослина (лишаються й на новому уроці) */
+  garden: new Set(),
+  /** рівень складності: 'easy' | 'normal' | 'hard' */
+  level: 'normal',
+  /** @type {{ id: string, keys: string[], level: string } | null} урок, відкритий за посиланням учителя */
+  lesson: null,
   /** ім’я на сертифікатах ('' — лінія для вписування ручкою) */
   studentName: '',
   soundEnabled: false,
@@ -24,6 +30,7 @@ export const session = {
 export function completeTask(key) {
   if (session.completed.has(key)) return;
   session.completed.add(key);
+  session.garden.add(key);
   emit('task:completed', { key });
   addStars(3);
 }
@@ -38,6 +45,13 @@ export function setStudentName(name) {
 export function setSelected(keys) {
   session.selected = new Set(keys);
   emit('selection:changed');
+}
+
+/** Змінити складність: завдання починаються спочатку, виконані лишаються виконаними. */
+export function setLevel(level) {
+  if (session.level === level) return;
+  session.level = level;
+  emit('level:changed', { level });
 }
 
 export function toggleSelected(key) {
@@ -71,6 +85,7 @@ export function setBusy(value) {
 /** Скидає прогрес (обрані завдання залишаються). */
 export function resetProgress() {
   session.completed.clear();
+  session.garden.clear();
   session.busy = false;
   session.stars = 0;
   emit('session:reset');

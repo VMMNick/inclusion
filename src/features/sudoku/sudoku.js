@@ -8,7 +8,8 @@ import { parseGrid, findConflict, rowOf, colOf } from './sudoku-engine.js';
 import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
-import { reportCorrect, reportHint } from '../../core/session.js';
+import { reportCorrect, reportHint, session } from '../../core/session.js';
+import { sudokuGiven } from '../../core/levels.js';
 import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
@@ -26,6 +27,8 @@ const state = {
 let view = null;
 
 const puzzle = () => SUDOKU_PUZZLES.find(p => p.id === state.id);
+const givenGrid = () => parseGrid(sudokuGiven(puzzle(), session.level));
+const firstPuzzle = () => (session.level === 'hard' ? SUDOKU_PUZZLES.at(-1) : SUDOKU_PUZZLES[0]).id;
 const solution = () => parseGrid(puzzle().solution);
 
 /** @type {import('../../types.js').TaskModule} */
@@ -48,7 +51,7 @@ export default {
 
     function render() {
       const p = puzzle();
-      const given = parseGrid(p.given);
+      const given = givenGrid();
       el.puzzles.innerHTML = SUDOKU_PUZZLES.map(s => `<button type="button" data-puzzle="${s.id}" aria-pressed="${s.id === state.id}"
           class="flex items-center gap-2 px-5 py-3 rounded-3xl border-2 font-bold text-lg ${s.id === state.id ? 'bg-rose-soft border-rose-deep' : 'bg-white border-rose-mid hover:bg-rose-soft'}">
           <span class="text-2xl" aria-hidden="true">${picture(s.icon)}</span> <span>${s.short} <span class="text-sm font-semibold">(${s.level})</span></span>
@@ -68,7 +71,7 @@ export default {
     }
 
     function start() {
-      state.grid = parseGrid(puzzle().given);
+      state.grid = givenGrid();
       state.cell = state.grid.indexOf(0);
       state.twin = -1;
       say(null);
@@ -157,13 +160,14 @@ export default {
       focusQuietly(el.hint);
     });
 
+    state.id = firstPuzzle();
     view = { start };
     start();
   },
 
   reset() {
     state.solved.clear();
-    state.id = SUDOKU_PUZZLES[0].id;
+    state.id = firstPuzzle();
     view?.start();
   }
 };

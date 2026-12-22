@@ -2,11 +2,11 @@
  * «Таємний шифр»: кожна картинка означає літеру. Учень знаходить картинку в ключі й натискає літеру.
  */
 import template from './cipher.html?raw';
-import { CIPHER_WORDS } from '../../data/cipher-words.js';
+import { cipherWords } from '../../data/cipher-words.js';
 import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback, progressDotsHTML } from '../../ui/feedback.js';
-import { reportCorrect, reportHint } from '../../core/session.js';
+import { reportCorrect, reportHint, session } from '../../core/session.js';
 import { picture } from '../../ui/pictures.js';
 import { sceneHTML } from '../../ui/scene/scene.js';
 
@@ -15,6 +15,8 @@ export const encode = ({ word, key }) => [...word].map(ch => key.find(([, letter
 
 const state = { round: 0, opened: 0, done: false };
 let view = null;
+
+const words = () => cipherWords(session.level);
 
 /** @type {import('../../types.js').TaskModule} */
 export default {
@@ -26,15 +28,15 @@ export default {
 
   mount({ body, nextButton, complete }) {
     const part = role => $(`[data-role="${role}"]`, body);
-    const round = () => CIPHER_WORDS[state.round];
+    const round = () => words()[state.round];
     const solved = () => state.opened === round().word.length;
     const say = msg => setFeedback(part('feedback'), msg);
 
     function render() {
       const r = round();
       const code = encode(r);
-      part('dots').innerHTML = progressDotsHTML(CIPHER_WORDS.length, state.round, i => i < state.round || (i === state.round && solved()));
-      part('counter').textContent = `Слово ${state.round + 1} з ${CIPHER_WORDS.length}`;
+      part('dots').innerHTML = progressDotsHTML(words().length, state.round, i => i < state.round || (i === state.round && solved()));
+      part('counter').textContent = `Слово ${state.round + 1} з ${words().length}`;
       part('clue').textContent = `Підказка: ${r.clue}`;
       part('word').innerHTML = code.map(([pic, letter, name], i) => {
         const open = i < state.opened;
@@ -74,7 +76,7 @@ export default {
       }
       state.opened += 1;
       const finished = solved();
-      const last = finished && state.round === CIPHER_WORDS.length - 1;
+      const last = finished && state.round === words().length - 1;
       state.done = last;
       render();
       if (!finished) {
