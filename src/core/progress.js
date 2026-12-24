@@ -11,9 +11,10 @@ const listOf = (value, known) => (Array.isArray(value) ? [...new Set(value)].fil
 
 /**
  * @param {string[]} known  ключі наявних завдань
+ * @param {string[]} [available]  завдання, які зараз можна обрати (власні запитання є не завжди)
  * @param {ReturnType<typeof import('./lesson.js').parseLesson>} lesson
  */
-export function restoreProgress(known, lesson) {
+export function restoreProgress(known, lesson, available = known) {
   const saved = load('progress');
   const completed = listOf(saved.completed, known);
   session.garden = new Set([...listOf(saved.garden, known), ...completed]);
@@ -26,7 +27,7 @@ export function restoreProgress(known, lesson) {
     session.level = lesson.level;
     setSelected(lesson.keys);
   } else {
-    applyChoice(known);
+    applyChoice(available);
   }
 }
 
@@ -38,8 +39,8 @@ export function applyChoice(known) {
   setSelected(selected.length ? selected : known);
 }
 
-/** @param {string[]} known */
-export function watchProgress(known) {
+/** @param {() => string[]} available */
+export function watchProgress(available) {
   let lessonId = session.lesson?.id ?? load('progress').lesson ?? null;
   const saveProgress = () => {
     lessonId = session.lesson?.id ?? lessonId;
@@ -48,7 +49,7 @@ export function watchProgress(known) {
   const saveChoice = () => {
     if (session.lesson) return;
     // «Обрано все» записуємо як null, щоб нові завдання теж були обрані
-    const all = session.selected.size === known.length;
+    const all = session.selected.size === available().length;
     store('choice', { level: session.level, selected: all ? null : [...session.selected] });
   };
   on('stars:changed', saveProgress);

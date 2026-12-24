@@ -8,7 +8,7 @@ import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { reportCorrect, reportHint, session } from '../../core/session.js';
 import { setFeedback, progressDotsHTML } from '../../ui/feedback.js';
-import { picture } from '../../ui/pictures.js';
+import { pictureFor } from '../../ui/pictures.js';
 import { speakButton } from '../../ui/speak-button.js';
 import { pop } from '../../ui/effects.js';
 
@@ -40,18 +40,19 @@ export default {
     function render() {
       const r = round();
       const total = level().rounds.length;
+      const art = pictureFor(level().rounds.flatMap(x => x.goods.map(g => g.emoji)));
       part('dots').innerHTML = progressDotsHTML(total, state.round, i => i < state.round || (i === state.round && state.solved));
       part('counter').textContent = `Покупка ${state.round + 1} з ${total}`;
       const text = r.pay
         ? `Ти — продавець. Покупець дав ${r.pay} грн. Скільки решти йому дати?`
         : r.goods.length > 1 ? 'Заплати за обидві покупки разом.' : 'Заплати за покупку.';
       part('question').innerHTML = `<ul class="flex flex-wrap justify-center gap-4 mb-3">${r.goods.map(g => `<li class="flex flex-col items-center bg-white rounded-3xl border-2 border-lime-mid px-6 py-3 font-extrabold">
-          <span class="text-6xl" aria-hidden="true">${picture(g.emoji)}</span><span>${g.name}: <span class="text-xl text-lime-deep">${g.price} грн</span></span></li>`).join('')}</ul>
+          <span class="text-6xl" aria-hidden="true">${art(g.emoji)}</span><span>${g.name}: <span class="text-xl text-lime-deep">${g.price} грн</span></span></li>`).join('')}</ul>
         <div class="flex items-center justify-center gap-3"><p class="text-xl sm:text-2xl font-extrabold">${text}</p>${speakButton('question')}</div>`;
-      part('wallet').innerHTML = level().coins.map(v => `<button type="button" data-coin="${v}" ${state.solved ? 'disabled' : ''} aria-label="Викласти ${v} грн" class="money">${moneyHTML(v)}</button>`).join('');
+      part('wallet').innerHTML = level().coins.map(v => `<button type="button" data-coin="${v}" ${state.solved ? 'disabled' : ''} aria-label="Викласти на стіл: ${v} грн" class="money">${moneyHTML(v)}</button>`).join('');
       part('tray').innerHTML = state.tray.map((v, i) => `<button type="button" data-tray="${i}" ${state.solved ? 'disabled' : ''} aria-label="На столі ${v} грн. Забрати" class="money">${moneyHTML(v)}</button>`).join('')
         || '<p class="text-ink/70 italic">Поки що порожньо</p>';
-      part('sum').textContent = sumHidden() ? '(порахуй, скільки тут)' : `разом ${trayTotal(state.tray)} грн`;
+      part('sum').textContent = sumHidden() ? '(порахуй, скільки тут)' : `разом: ${trayTotal(state.tray)} грн`;
       payButton.textContent = r.pay ? 'Дати решту' : 'Заплатити';
       payButton.disabled = state.solved || !state.tray.length;
       part('round-actions').innerHTML = state.solved && !state.finished

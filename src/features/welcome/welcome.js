@@ -5,7 +5,7 @@ import template from './welcome.html?raw';
 import { $, htmlToElement, focusQuietly } from '../../core/dom.js';
 import { on } from '../../core/events.js';
 import { roboSVG } from '../../ui/robo.js';
-import { session, toggleSelected, setSelected, setLevel } from '../../core/session.js';
+import { session, isAvailable, toggleSelected, setSelected, setLevel } from '../../core/session.js';
 import { sounds } from '../../core/audio.js';
 import { picture } from '../../ui/pictures.js';
 import { themeOf } from '../../config/themes.js';
@@ -21,6 +21,7 @@ const LEAD_LESSON = 'Учитель підготував для тебе уро�
  */
 export function createWelcome(tasks, { onStart, onRestart, onLeaveLesson }) {
   const section = htmlToElement(template);
+  const available = () => tasks.filter(isAvailable);
   $('[data-role="hero"]', section).innerHTML = roboSVG('wave');
   const picker = $('[data-role="picker"]', section);
   const count = $('[data-role="count"]', section);
@@ -45,6 +46,7 @@ export function createWelcome(tasks, { onStart, onRestart, onLeaveLesson }) {
 
   function render() {
     const lesson = session.lesson;
+    const shown = available();
     part('lead').textContent = lesson ? LEAD_LESSON : LEAD;
     part('levels').innerHTML = levelPickerHTML(session.level);
     part('levels-box').classList.toggle('hidden', !!lesson);
@@ -58,7 +60,7 @@ export function createWelcome(tasks, { onStart, onRestart, onLeaveLesson }) {
       startBtn.disabled = false;
       return;
     }
-    picker.innerHTML = tasks.map(t => {
+    picker.innerHTML = shown.map(t => {
       const selected = session.selected.has(t.key);
       const look = selected ? `${themeOf(t.theme).zone} border-4` : 'bg-white border-2 border-dashed border-lavender-mid opacity-70';
       return `<button type="button" data-task-key="${t.key}" aria-pressed="${selected}"
@@ -69,7 +71,7 @@ export function createWelcome(tasks, { onStart, onRestart, onLeaveLesson }) {
         </button>`;
     }).join('');
     const n = session.selected.size;
-    count.textContent = n ? `Обрано завдань: ${n} з ${tasks.length}` : 'Обери хоча б одне завдання 🙂';
+    count.textContent = n ? `Обрано завдань: ${n} з ${shown.length}` : 'Обери хоча б одне завдання 🙂';
     startBtn.disabled = n === 0;
   }
 
@@ -81,7 +83,7 @@ export function createWelcome(tasks, { onStart, onRestart, onLeaveLesson }) {
     sounds.select();
     focusQuietly($(`[data-task-key="${key}"]`, picker));
   });
-  $('[data-action="pick-all"]', section).addEventListener('click', () => setSelected(tasks.map(t => t.key)));
+  $('[data-action="pick-all"]', section).addEventListener('click', () => setSelected(available().map(t => t.key)));
   $('[data-action="pick-none"]', section).addEventListener('click', () => setSelected([]));
   startBtn.addEventListener('click', () => { if (session.selected.size) onStart(); });
 

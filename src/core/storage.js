@@ -13,13 +13,13 @@ function readAll() {
   }
 }
 
-/** @param {'progress'|'choice'|'settings'} part */
+/** @param {'progress'|'choice'|'settings'|'own'|'report'} part */
 export const load = part => {
   const value = readAll()[part];
   return value && typeof value === 'object' ? value : {};
 };
 
-/** @param {'progress'|'choice'|'settings'} part */
+/** @param {'progress'|'choice'|'settings'|'own'|'report'} part */
 export function store(part, value) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [part]: value }));

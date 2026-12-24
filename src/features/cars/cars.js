@@ -37,7 +37,7 @@ export const carRounds = level => quizRounds({ rounds: buildCarRounds(CARS, leve
 
 /** @type {Record<string, {status: 'loading'|'ok'|'fail', src?: string, fallback?: string|null, credit?: string|null}>} */
 const photos = {};
-let photosStarted = false;
+let photosStarted = null;
 let quiz = null;
 let view = null;
 
@@ -70,20 +70,25 @@ function refreshPhoto(id) {
 }
 
 function loadPhotos() {
-  if (photosStarted) return;
-  photosStarted = true;
-  CARS.forEach(car => {
+  photosStarted ||= Promise.all(CARS.map(car => {
     if (car.photo) {
       photos[car.id] = { status: 'ok', src: car.photo, fallback: null, credit: car.credit || null };
       refreshPhoto(car.id);
-      return;
+      return null;
     }
     photos[car.id] = { status: 'loading' };
-    fetchWikiPhoto(car.wiki)
+    return fetchWikiPhoto(car.wiki)
       .then(p => { photos[car.id] = p; })
       .catch(() => { photos[car.id] = { status: 'fail' }; })
       .finally(() => refreshPhoto(car.id));
-  });
+  }));
+  return photosStarted;
+}
+
+/** Для друку: фото, які вдалося завантажити ({ toyota: 'https://…' }). Без інтернету — порожньо. */
+export async function carPhotoUrls() {
+  await loadPhotos();
+  return Object.fromEntries(Object.entries(photos).filter(([, p]) => p.status === 'ok').map(([id, p]) => [id, p.src]));
 }
 
 // Якщо фото не відкрилось — пробуємо запасний розмір, далі — заглушка
