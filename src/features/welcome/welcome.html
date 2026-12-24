@@ -1,10 +1,20 @@
 <section id="sec-welcome" aria-labelledby="h-welcome" class="step-section">
   <div class="bg-white rounded-4xl border-2 border-lavender-mid p-6 sm:p-10 text-center shadow-sm">
     <div data-role="hero" class="w-32 h-36 mx-auto mb-3" aria-hidden="true"></div>
-    <h1 id="h-welcome" tabindex="-1" class="text-3xl sm:text-4xl font-extrabold mb-4">Привіт, досліднику!</h1>
-    <p class="text-xl mb-6 max-w-2xl mx-auto">Обери завдання, які хочеш пройти. Натисни на картку, щоб увімкнути або вимкнути її. Поспішати не треба — працюй у своєму темпі.</p>
+    <div data-speak-scope class="mb-6">
+      <h1 id="h-welcome" tabindex="-1" class="text-3xl sm:text-4xl font-extrabold mb-4">Привіт, досліднику!</h1>
+      <p data-role="lead" class="text-xl max-w-2xl mx-auto mb-3"></p>
+      <span data-role="speak"></span>
+    </div>
 
-    <div class="flex flex-wrap justify-center gap-3 mb-5">
+    <div data-role="resume" class="hidden max-w-2xl mx-auto mb-6 bg-mint-soft border-2 border-mint-mid rounded-3xl px-5 py-4"></div>
+
+    <fieldset data-role="levels-box" class="mb-6">
+      <legend class="font-bold mb-2 mx-auto">Складність</legend>
+      <div data-role="levels" class="flex flex-wrap justify-center gap-2"></div>
+    </fieldset>
+
+    <div data-role="pick-buttons" class="flex flex-wrap justify-center gap-3 mb-5">
       <button data-action="pick-all" type="button" class="px-5 py-2 rounded-full bg-white border-2 border-mint-mid font-bold hover:bg-mint-soft">✅ Обрати всі</button>
       <button data-action="pick-none" type="button" class="px-5 py-2 rounded-full bg-white border-2 border-peach-mid font-bold hover:bg-peach-soft">⬜ Зняти всі</button>
     </div>
@@ -19,5 +29,10 @@
       class="px-10 py-4 rounded-full bg-lavender-deep text-white text-xl font-extrabold hover:opacity-90 shadow disabled:opacity-40 disabled:cursor-not-allowed">
       Почати ▶
     </button>
+
+    <div class="mt-8 pt-5 border-t-2 border-lavender-soft flex flex-wrap justify-center gap-3">
+      <button data-action="leave-lesson" type="button" class="hidden px-5 py-2 rounded-full bg-white border-2 border-lavender-mid font-bold hover:bg-lavender-soft">Показати всі завдання</button>
+      <button id="teacher-open" type="button" class="px-5 py-2 rounded-full bg-white border-2 border-lavender-mid font-bold hover:bg-lavender-soft">📋 Для вчителя: урок і картки для друку</button>
+    </div>
   </div>
 </section>

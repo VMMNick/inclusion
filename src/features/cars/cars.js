@@ -4,6 +4,7 @@
  */
 import template from './cars.html?raw';
 import { CARS } from '../../data/cars.js';
+import { quizRounds } from '../../core/levels.js';
 import { createQuiz } from '../quiz/quiz-engine.js';
 import { fetchWikiPhoto } from './wiki-photos.js';
 import { $, $$, focusQuietly } from '../../core/dom.js';
@@ -16,9 +17,9 @@ const carById = id => CARS.find(c => c.id === id);
  * варіанти перемішані детерміновано (однаково щоразу).
  * @returns {import('../../types.js').QuizRound[]}
  */
-export function buildCarRounds(cars = CARS) {
+export function buildCarRounds(cars = CARS, optionCount = 3) {
   return cars.map((car, i) => {
-    const others = [cars[(i + 3) % cars.length], cars[(i + 5) % cars.length]];
+    const others = [3, 5, 6].slice(0, optionCount - 1).map(shift => cars[(i + shift) % cars.length]);
     const opts = [car, ...others].map(c => ({ id: c.id, emoji: '', label: c.brand }));
     const shift = i % 3;
     return {
@@ -30,6 +31,9 @@ export function buildCarRounds(cars = CARS) {
     };
   });
 }
+
+/** Складніший рівень — чотири марки на вибір замість трьох. */
+export const carRounds = level => quizRounds({ rounds: buildCarRounds(CARS, level === 'hard' ? 4 : 3) }, level);
 
 /** @type {Record<string, {status: 'loading'|'ok'|'fail', src?: string, fallback?: string|null, credit?: string|null}>} */
 const photos = {};
@@ -158,7 +162,7 @@ export default {
 
     quiz = createQuiz({
       root: $('[data-role="quiz"]', body),
-      config: { theme: 'lime', hint: 'Повернись до «Знайомства» і подивись на фото ще раз 🙂', rounds: buildCarRounds() },
+      config: { theme: 'lime', hint: 'Повернись до «Знайомства» і подивись на фото ще раз 🙂', roundsFor: carRounds },
       renderPicture: quizPicture,
       onComplete: complete,
       getFocusAfterComplete: () => nextButton

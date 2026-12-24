@@ -17,7 +17,7 @@ export function mountCertificateBanner(slot, task) {
       <div class="flex flex-wrap items-center gap-4 border-2 ${th.zone} rounded-3xl px-5 py-4">
         <span class="text-4xl" aria-hidden="true">${picture('🏅')}</span>
         <p class="flex-1 text-lg font-bold">Ти отримуєш сертифікат «${certFor(task).title}»!
-          <span class="block text-base font-semibold">У твоєму саду виросла нова рослина: <span class="text-2xl" aria-hidden="true">${picture(plantFor(task.key).emoji)}</span> ${plantFor(task.key).name}</span></p>
+          <span class="block text-base font-semibold">У твоєму саду росте <span class="text-2xl" aria-hidden="true">${picture(plantFor(task.key).emoji)}</span> ${plantFor(task.key).name}</span></p>
         <button type="button" data-open-cert="${task.key}"
           class="px-5 py-3 rounded-full bg-white border-2 ${th.card} font-extrabold hover:opacity-90">📜 Подивитись і надрукувати</button>
       </div>`;

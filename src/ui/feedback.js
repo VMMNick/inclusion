@@ -2,6 +2,8 @@
  * М'які повідомлення: зелене (вдалося), жовте (підказка), лавандове (інформація).
  * Червоного «помилка» немає свідомо — без покарань.
  */
+import { speakButton } from './speak-button.js';
+
 const TONES = {
   ok:   { cls: 'bg-mint-soft border-mint-mid text-mint-deep',             icon: '🌟' },
   hint: { cls: 'bg-butter-soft border-butter-mid text-butter-deep',       icon: '💡' },
@@ -15,8 +17,8 @@ const TONES = {
 export function feedbackHTML(msg) {
   if (!msg) return '';
   const t = TONES[msg.tone];
-  return `<div class="flex gap-3 items-start border-2 rounded-3xl px-5 py-4 text-lg font-bold ${t.cls}">
-      <span class="text-2xl" aria-hidden="true">${t.icon}</span><span>${msg.text}</span></div>`;
+  return `<div data-speak-scope class="flex gap-3 items-start border-2 rounded-3xl px-5 py-4 text-lg font-bold ${t.cls}">
+      <span class="text-2xl" aria-hidden="true">${t.icon}</span>${speakButton('message')}<span class="flex-1 self-center">${msg.text}</span></div>`;
 }
 
 /** @param {HTMLElement} el @param {Message | null} msg */

@@ -1,0 +1,14 @@
+<div class="flex flex-wrap items-center gap-3 mb-4">
+  <div data-role="dots" class="flex gap-2" aria-hidden="true"></div>
+  <span data-role="counter" class="font-bold"></span>
+</div>
+<div class="rounded-4xl border-2 bg-lime-soft border-lime-mid p-4 sm:p-8">
+  <div data-role="question" data-speak-scope class="text-center"></div>
+  <p class="font-bold mt-6 mb-2">1) Гаманець. Натискай гроші, щоб викласти їх на стіл:</p>
+  <div data-role="wallet" class="flex flex-wrap gap-3"></div>
+  <p class="font-bold mt-5 mb-2">2) На столі <span data-role="sum" class="text-lime-deep"></span></p>
+  <div data-role="tray" role="group" aria-label="Гроші на столі" class="flex flex-wrap items-center gap-2 min-h-[5.5rem] p-3 bg-white rounded-3xl border-2 border-dashed border-lime-deep"></div>
+  <div class="mt-5"><button type="button" data-action="pay" class="px-6 py-3 rounded-full bg-sky-deep text-white font-extrabold hover:opacity-90 disabled:opacity-40"></button></div>
+</div>
+<div data-role="feedback" role="status" aria-live="polite" class="mt-5"></div>
+<div data-role="round-actions" class="mt-4"></div>

@@ -41,3 +41,18 @@ export const MATCH_SETS = [
     rightOrder: ['big', 'on', 'up', 'day', 'hot']
   }
 ];
+
+/** Додатковий набір для складнішого рівня: сім пар. */
+export const HARD_MATCH_SET = {
+  id: 'parts', icon: '🧩', short: 'Частина й ціле', title: 'З чого це складається?',
+  pairs: [
+    { id: 'page',   left: { emoji: '📄', label: 'Сторінка' }, right: { emoji: '📖', label: 'Книжка' } },
+    { id: 'brick',  left: { emoji: '🧱', label: 'Цеглина' },  right: { emoji: '🏠', label: 'Будинок' } },
+    { id: 'flower', left: { emoji: '🌷', label: 'Квітка' },   right: { emoji: '💐', label: 'Букет' } },
+    { id: 'note',   left: { emoji: '🎵', label: 'Нота' },     right: { emoji: '🎼', label: 'Мелодія' } },
+    { id: 'tree',   left: { emoji: '🌳', label: 'Дерево' },   right: { emoji: '🏞️', label: 'Ліс' } },
+    { id: 'file',   left: { emoji: '📝', label: 'Файл' },     right: { emoji: '📁', label: 'Папка' } },
+    { id: 'day',    left: { emoji: '☀️', label: 'День' },     right: { emoji: '🗓️', label: 'Місяць на календарі' } }
+  ],
+  rightOrder: ['tree', 'note', 'day', 'page', 'file', 'flower', 'brick']
+};

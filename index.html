@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Лабораторія логіки та сортування</title>
   <meta name="description" content="Навчальний вебдодаток з логіки та інформатики для учнів 3–5 класів" />
+  <meta name="theme-color" content="#F2EDFA" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/icon-180.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>" />
 </head>
 
@@ -14,7 +17,7 @@
 -->
 <body class="bg-cream text-ink font-sans min-h-screen flex flex-col">
 
-  <!-- Верхня панель: назва, кроки, звук -->
+  <!-- Верхня панель: назва, зірочки, пауза, звук, налаштування, кроки -->
   <header class="bg-white/90 border-b-2 border-lavender-mid sticky top-0 z-10">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
@@ -27,22 +30,20 @@
         <div id="star-counter" class="flex items-center gap-1 px-3 py-2 rounded-full bg-butter-soft border-2 border-butter-mid font-extrabold" title="Зірочки за урок">
           <span aria-hidden="true">⭐</span><span id="star-count">0</span><span class="sr-only"> зірочок</span>
         </div>
-        <!-- М'які ефекти (конфеті, іскорки, реакції Робо) -->
-        <button id="effects-toggle" type="button" aria-pressed="true"
-          class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-lavender-soft border-2 border-lavender-mid font-bold hover:bg-lavender-mid">
-          <span id="effects-icon" aria-hidden="true">✨</span>
-          <span id="effects-label" class="sr-only sm:not-sr-only">Ефекти увімкнено</span>
-        </button>
-        <!-- Пора року на тлі (сніг, пелюстки, метелики, листя) -->
-        <button id="season-toggle" type="button"
+        <!-- Тиха пауза: спокійний екран із диханням -->
+        <button id="calm-open" type="button"
           class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-mint-soft border-2 border-mint-mid font-bold hover:bg-mint-mid">
-          <span id="season-icon" aria-hidden="true">❄️</span>
-          <span id="season-label" class="sr-only sm:not-sr-only">Тло: зима</span>
+          <span aria-hidden="true">🌿</span><span class="sr-only sm:not-sr-only">Пауза</span>
         </button>
         <button id="sound-toggle" type="button" aria-pressed="false"
           class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-sky-soft border-2 border-sky-mid font-bold hover:bg-sky-mid">
           <span id="sound-icon" aria-hidden="true">🔇</span>
           <span id="sound-label" class="sr-only sm:not-sr-only">Звук вимкнено</span>
+        </button>
+        <!-- Текст, шрифт, кольори, ефекти, тло, голос -->
+        <button id="settings-open" type="button"
+          class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-lavender-soft border-2 border-lavender-mid font-bold hover:bg-lavender-mid">
+          <span aria-hidden="true">⚙️</span><span class="sr-only sm:not-sr-only">Налаштування</span>
         </button>
       </div>
 

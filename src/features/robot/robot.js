@@ -3,11 +3,11 @@
  * Логіку руху обчислює robot-engine.js, тут — лише відображення й анімація.
  */
 import template from './robot.html?raw';
-import { ROBOT_LEVELS, DIRS, ROBOT_MAX_STEPS } from '../../data/robot-levels.js';
+import { robotLevels, DIRS, ROBOT_MAX_STEPS } from '../../data/robot-levels.js';
 import { runProgram } from './robot-engine.js';
 import { $, $$, sleep, prefersReducedMotion, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
-import { setBusy, reportCorrect, reportHint } from '../../core/session.js';
+import { setBusy, reportCorrect, reportHint, session } from '../../core/session.js';
 import { picture } from '../../ui/pictures.js';
 import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
 
@@ -30,7 +30,8 @@ const state = {
 
 let view = null;
 
-const currentLevel = () => ROBOT_LEVELS[state.level];
+const levels = () => robotLevels(session.level);
+const currentLevel = () => levels()[state.level];
 
 /** @type {import('../../types.js').TaskModule} */
 export default {
@@ -78,9 +79,9 @@ export default {
       const L = currentLevel();
       const isRock = (r, c) => L.rocks.some(([rr, cc]) => rr === r && cc === c);
 
-      el.dots.innerHTML = progressDotsHTML(ROBOT_LEVELS.length, state.level,
+      el.dots.innerHTML = progressDotsHTML(levels().length, state.level,
         i => i < state.level || (i === state.level && state.showNextLevel) || state.done);
-      el.levelLabel.textContent = `Рівень ${state.level + 1} з ${ROBOT_LEVELS.length}`;
+      el.levelLabel.textContent = `Рівень ${state.level + 1} з ${levels().length}`;
 
       let cells = '';
       for (let r = 0; r < L.size; r++) {
@@ -179,7 +180,7 @@ export default {
       } else if (result.reachedStar) {
         state.activeIdx = -1;
         reportCorrect($('[data-robot-here]', body));
-        if (state.level === ROBOT_LEVELS.length - 1) {
+        if (state.level === levels().length - 1) {
           state.done = true;
           sounds.success();
           complete();

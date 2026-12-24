@@ -26,6 +26,7 @@ import plants from './plants.js';
 import ai from './ai.js';
 import news from './news.js';
 import winter from './winter.js';
+import { HARD_ROUNDS } from './hard-rounds.js';
 
 /** Вікторини, що йдуть одразу після «Алгоритму» */
 export const CORE_QUIZZES = [odd, pattern, truth];
@@ -34,3 +35,6 @@ export const CORE_QUIZZES = [odd, pattern, truth];
 export const THEME_QUIZZES = [safety, ai, news, winter, keyboard, math, animals, time, ukraine, colors, space, jobs, traffic, music, emotions, files, plants];
 
 export const QUIZ_CATEGORIES = [...CORE_QUIZZES, ...THEME_QUIZZES];
+
+// Додаткові задачки для рівня «Складніший» — у hard-rounds.js
+QUIZ_CATEGORIES.forEach(c => { c.hardRounds = HARD_ROUNDS[c.key] || []; });

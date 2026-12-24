@@ -48,6 +48,7 @@
  * @property {string} skill      Що вміє учень (продовжує фразу «за те, що …»)
  * @property {string} hint       Підказка після неправильної відповіді
  * @property {QuizRound[]} rounds
+ * @property {QuizRound[]} [hardRounds]  Додаткові задачки для рівня «Складніший» (src/data/quizzes/hard-rounds.js)
  */
 
 /**
@@ -111,7 +112,7 @@
  * @property {string} [template]   HTML тіла розділу
  * @property {string} [actions]    Додаткові кнопки поруч із «Далі»
  * @property {(ctx: TaskContext) => void} mount   Викликається один раз при старті
- * @property {() => void} reset                   «Пройти ще раз»
+ * @property {() => void} reset                   «Пройти ще раз» і зміна складності (session.level)
  * @property {() => void} [onEnter]               Коли учень відкриває розділ
  * @property {() => string} [awardNote]           Додатковий рядок на фінальній нагороді
  */

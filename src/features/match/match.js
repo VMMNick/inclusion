@@ -4,11 +4,12 @@
  * Достатньо зібрати один набір, щоб перейти далі; інші — за бажанням.
  */
 import template from './match.html?raw';
-import { MATCH_SETS } from '../../data/match-sets.js';
+import { MATCH_SETS, HARD_MATCH_SET } from '../../data/match-sets.js';
 import { $, focusQuietly, escapeHTML } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
-import { reportCorrect, reportHint } from '../../core/session.js';
+import { reportCorrect, reportHint, session } from '../../core/session.js';
+import { matchSets } from '../../core/levels.js';
 import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
@@ -32,7 +33,8 @@ const state = {
 
 let view = null;
 
-const currentSet = () => MATCH_SETS.find(s => s.id === state.setId);
+const sets = () => matchSets(MATCH_SETS, HARD_MATCH_SET, session.level);
+const currentSet = () => sets().find(s => s.id === state.setId);
 
 /** @type {import('../../types.js').TaskModule} */
 export default {
@@ -57,7 +59,7 @@ export default {
     const say = msg => setFeedback(el.feedback, msg);
 
     function renderSets() {
-      el.sets.innerHTML = MATCH_SETS.map(s => {
+      el.sets.innerHTML = sets().map(s => {
         const active = s.id === state.setId;
         const solved = state.solved.has(s.id);
         return `<button type="button" data-set="${s.id}" aria-pressed="${active}"
@@ -133,7 +135,7 @@ export default {
           sounds.success();
           complete();
           renderSets();
-          const more = MATCH_SETS.length > state.solved.size;
+          const more = sets().length > state.solved.size;
           say({ tone: 'ok', text: `Усі пари знайдено! 🎉
             <br><span class="text-base">${more ? 'Можеш обрати інший набір угорі або натиснути «Далі».' : 'Усі набори зібрано! Натисни «Далі».'}</span>` });
           focusQuietly(nextButton);
@@ -168,15 +170,16 @@ export default {
     el.left.addEventListener('click', onCard);
     el.right.addEventListener('click', onCard);
 
+    state.setId = sets()[0].id;
     view = { restart };
     restart();
   },
 
   reset() {
     state.solved.clear();
-    state.setId = MATCH_SETS[0].id;
+    state.setId = sets()[0].id;
     view?.restart();
   },
 
-  awardNote: () => `🔗 Зібрано наборів пар: ${state.solved.size} з ${MATCH_SETS.length}`
+  awardNote: () => `🔗 Зібрано наборів пар: ${state.solved.size} з ${sets().length}`
 };

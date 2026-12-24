@@ -16,3 +16,13 @@ export const BINARY_ROUNDS = [
   { target: 11, emoji: '🌸', story: 'На клумбі розквітло 11 квіток.' },
   { target: 15, emoji: '🍪', story: 'Мама спекла 15 печивок.' }
 ];
+
+/** Додаткові числа для складнішого рівня */
+export const HARD_BINARY_ROUNDS = [
+  { target: 13, emoji: '🍄', story: 'У лісі виросло 13 грибів.' },
+  { target: 10, emoji: '🐝', story: 'До вулика прилетіло 10 бджіл.' }
+];
+
+/** Числа для рівня складності. */
+export const binaryRounds = level =>
+  level === 'easy' ? BINARY_ROUNDS.slice(0, 3) : level === 'hard' ? [...BINARY_ROUNDS.slice(2), ...HARD_BINARY_ROUNDS] : BINARY_ROUNDS;

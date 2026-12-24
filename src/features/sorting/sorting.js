@@ -9,7 +9,8 @@ import { $, $$, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
 import { themeOf } from '../../config/themes.js';
 import { setFeedback } from '../../ui/feedback.js';
-import { reportCorrect, reportHint } from '../../core/session.js';
+import { reportCorrect, reportHint, session } from '../../core/session.js';
+import { sortingLevel } from '../../core/levels.js';
 import { picture } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
@@ -31,7 +32,7 @@ const state = {
 /** Посилання на внутрішні функції після mount() */
 let view = null;
 
-const level = () => SORTING_LEVELS.find(l => l.id === state.levelId);
+const level = () => sortingLevel(SORTING_LEVELS.find(l => l.id === state.levelId), session.level);
 const itemById = id => level().items.find(i => i.id === id);
 const categoryById = id => level().categories.find(c => c.id === id);
 const poolOrder = () => level().items.map(i => i.id).sort((a, b) => hash(a) - hash(b));
@@ -245,11 +246,12 @@ export default {
     $('[data-action="reset"]', section).addEventListener('click', restart);
 
     view = { restart };
-    restart();
+    this.reset();
   },
 
-  /** «Пройти ще раз»: картки — у пул, обраний рівень залишається. */
+  /** «Пройти ще раз» або інша складність: картки — у пул; скільки коробок, вирішує складність. */
   reset() {
+    state.levelId = (session.level === 'hard' ? SORTING_LEVELS.at(-1) : SORTING_LEVELS[0]).id;
     view?.restart();
   }
 };
