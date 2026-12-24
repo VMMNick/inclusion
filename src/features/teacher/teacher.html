@@ -1,3 +1,7 @@
+<div class="flex flex-wrap gap-3 mb-5">
+  <button type="button" data-action="own" class="choice">✏️ Мої запитання</button>
+  <button type="button" data-action="report" class="choice">📊 Підсумок</button>
+</div>
 <p class="text-lg mb-4">Познач завдання для уроку. Радимо 3–5, щоб діти не втомились.</p>
 <div data-role="tasks" class="grid sm:grid-cols-2 gap-2 max-h-[22rem] overflow-y-auto p-1 mb-5" tabindex="0" role="group" aria-label="Завдання для уроку"></div>
 <fieldset class="mb-5"><legend class="font-bold mb-2">Складність</legend>
@@ -10,7 +14,9 @@
   <div class="flex flex-wrap gap-3">
     <button type="button" data-action="copy" class="px-6 py-3 rounded-full bg-lavender-deep text-white font-extrabold hover:opacity-90">Скопіювати посилання</button>
     <button type="button" data-action="print-sheets" class="px-6 py-3 rounded-full bg-butter-mid border-2 border-butter-mid font-extrabold hover:bg-butter-soft">🖨️ Надрукувати картки</button>
+    <button type="button" data-action="print-plan" class="px-6 py-3 rounded-full bg-mint-mid border-2 border-mint-mid font-extrabold hover:bg-mint-soft">🗓️ Надрукувати розклад</button>
   </div>
+  <p data-role="photo-note" class="hidden mt-3">У ваших запитаннях є власні фото. У посиланні їх не буде: учні побачать лише текст. Щоб показати фото, відкрийте файл із запитаннями на пристрої учня.</p>
   <p data-role="note" role="status" aria-live="polite" class="mt-3 font-bold"></p>
   <p class="mt-3 text-base text-ink/80">Картки — ті самі завдання на папері. Останній аркуш — відповіді для вчителя.</p>
 </div>

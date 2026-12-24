@@ -17,12 +17,16 @@ export function parseLesson(hash, knownKeys) {
   const wanted = new Set((params.get('lesson') || '').split(',').map(k => k.trim()));
   const keys = knownKeys.filter(k => wanted.has(k));
   if (!keys.length) return null;
+  const own = keys.includes('own') ? params.get('own') || '' : '';
   const level = LEVELS.some(l => l.id === params.get('level')) ? params.get('level') : 'normal';
-  return { id: `${keys.join(',')}:${level}`, keys, level };
+  return { id: `${keys.join(',')}:${level}${own ? `:${own}` : ''}`, keys, level };
 }
 
+/** Власні запитання вчителя, записані в посиланні (core/own-tasks.js). */
+export const ownFromHash = hash => new URLSearchParams(String(hash || '').replace(/^#/, '')).get('own') || '';
+
 /** Посилання на урок. З файлу на диску веде на сайт: чужий диск учні не відкриють. */
-export function lessonLink(keys, level, here = window.location) {
+export function lessonLink(keys, level, here = window.location, own = '') {
   const base = here.protocol === 'file:' ? SITE_URL : here.href.split('#')[0];
-  return `${base}#lesson=${keys.join(',')}${level === 'normal' ? '' : `&level=${level}`}`;
+  return `${base}#lesson=${keys.join(',')}${level === 'normal' ? '' : `&level=${level}`}${own ? `&own=${own}` : ''}`;
 }

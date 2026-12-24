@@ -20,7 +20,7 @@
  */
 import { BACKGROUNDS } from './backgrounds.js';
 import { cardHTML } from './cards.js';
-import { picture, hasPicture, graphemes } from '../pictures.js';
+import { picture, photoPicture, hasPicture, graphemes } from '../pictures.js';
 import { uid } from '../art.js';
 import { escapeHTML } from '../../core/dom.js';
 
@@ -37,7 +37,7 @@ export function parseActor(line) {
 function actorHTML(line, entering) {
   const a = parseActor(line);
   const isPic = graphemes(a.what).every(hasPicture) || hasPicture(a.what);
-  const inner = isPic ? picture(a.what) : `<b class="actor-text">${escapeHTML(a.what.replace(/_/g, ' '))}</b>`;
+  const inner = isPic ? photoPicture(a.what) : `<b class="actor-text">${escapeHTML(a.what.replace(/_/g, ' '))}</b>`;
   return `<span class="actor ${entering ? 'actor-in' : ''}" style="left:${a.x}%;top:${a.y}%;font-size:${a.size}cqw">
       <span class="mv mv-${a.motion}" style="animation-delay:${a.delay ? -a.delay : 0}s"><span class="${a.flip ? 'actor-flip' : ''}">${inner}</span></span></span>`;
 }

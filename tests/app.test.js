@@ -43,8 +43,8 @@ describe('застосунок', () => {
     expect(visibleSection()).toBe('sec-welcome');
     expect($('#mascot [data-role="text"]').textContent).toContain('Привіт');
     expect($('#star-count').textContent).toBe('0');
-    expect($$('[data-task-key]').length).toBe(app.tasks.length);
-    expect($('[data-role="count"]').textContent).toContain(`${app.tasks.length} з ${app.tasks.length}`);
+    expect($$('[data-task-key]').length).toBe(app.tasks.length - 1);   // «Від учителя» зʼявляється, коли є запитання
+    expect($('[data-role="count"]').textContent).toContain(`${app.tasks.length - 1} з ${app.tasks.length - 1}`);
   });
 
   it('«Зняти всі» вимикає кнопку «Почати»', () => {

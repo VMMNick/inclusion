@@ -10,7 +10,7 @@ import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
 import { reportCorrect, reportHint, session } from '../../core/session.js';
 import { matchSets } from '../../core/levels.js';
-import { picture } from '../../ui/pictures.js';
+import { picture, pictureFor } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
 /** Чи утворюють ліва й права картки пару — чиста функція для тестів. */
@@ -73,6 +73,7 @@ export default {
     }
 
     function cardHTML(side, pair) {
+      const art = pictureFor(currentSet().pairs.map(p => p[side].emoji));
       const item = pair[side];
       const done = state.matched.has(pair.id);
       const picked = state.picked && state.picked.side === side && state.picked.id === pair.id;
@@ -83,7 +84,7 @@ export default {
           aria-pressed="${picked}"
           aria-label="${escapeHTML(item.label)}${done ? ', пару знайдено' : ''}"
           class="relative w-full min-h-[4.5rem] h-full flex flex-col sm:flex-row items-center gap-1 sm:gap-3 text-center sm:text-left rounded-3xl border-2 p-3 sm:p-4 font-bold text-base sm:text-lg ${look} disabled:cursor-default">
-          <span class="text-4xl sm:text-5xl flex-none" aria-hidden="true">${picture(item.emoji)}</span>
+          <span class="text-4xl sm:text-5xl flex-none" aria-hidden="true">${art(item.emoji)}</span>
           <span class="flex-1 min-w-0 [overflow-wrap:normal] [word-break:normal] hyphens-auto" lang="uk">${escapeHTML(item.label)}</span>
           ${done ? '<span class="absolute top-1.5 right-2 sm:static text-base sm:text-lg" aria-hidden="true">✅</span>' : ''}
         </button></li>`;

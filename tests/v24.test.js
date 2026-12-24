@@ -23,6 +23,7 @@ import { shopLevel, amountFor } from '../src/data/shop-rounds.js';
 import { hasSheet, sheetFor, shortestProgram } from '../src/features/print/sheets.js';
 import { sheetsHTML } from '../src/features/print/print-sheets.js';
 import { hasPicture, graphemes } from '../src/ui/pictures.js';
+import { isAvailable } from '../src/core/session.js';
 import { TASKS } from '../src/tasks/registry.js';
 
 const IDS = LEVELS.map(l => l.id);
@@ -161,14 +162,14 @@ describe('озвучення', () => {
 });
 
 describe('картки для друку', () => {
-  it.each(TASKS.filter(hasSheet).flatMap(t => IDS.map(l => [t.key, l, t])))('%s, %s', (_, level, task) => {
+  it.each(TASKS.filter(t => hasSheet(t) && isAvailable(t)).flatMap(t => IDS.map(l => [t.key, l, t])))('%s, %s', (_, level, task) => {
     const { html, answers } = sheetFor(task, level);
     expect(html).not.toMatch(/undefined|NaN|\[object/);
     expect(answers.join()).not.toMatch(/undefined|NaN/);
     expect(html.length).toBeGreaterThan(200);
   });
-  it('без карток лише «Машини»; картинки вантажаться одразу; відповідь із чату не надрукована', () => {
-    expect(TASKS.filter(t => !hasSheet(t)).map(t => t.key)).toEqual(['cars']);
+  it('картки є для всіх завдань; картинки вантажаться одразу; відповідь із чату не надрукована', () => {
+    expect(TASKS.filter(t => !hasSheet(t)).map(t => t.key)).toEqual([]);
     const html = sheetsHTML(TASKS, 'normal');
     expect(html).not.toContain('loading="lazy"');
     expect(html).toContain('Відповіді для вчителя');
