@@ -3,14 +3,17 @@
 Потрібно перезаписати голос, коли змінилися тексти: тест «інструкції й запитання на екрані мають записи» про це нагадає.
 
 1. **Зібрати тексти.** `sh tools/voice/texts.sh` проходить кожне завдання на трьох рівнях і записує все, що може прочитати кнопка «Прочитати», у `tools/voice/out/` (приблизно пів хвилини).
-2. **Озвучити.** Завантаж голос [vits-piper-uk_UA-ukrainian_tts-medium](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models), розпакуй і запусти:
+2. **Озвучити.** Завантаж в одну теку `model.pth`, `config.yaml` і `spk_xvector.ark` з випуску [ukrainian-tts v6.0.0](https://github.com/robinhad/ukrainian-tts/releases/tag/v6.0.0) і запусти:
 
    ```bash
-   pip install numpy onnxruntime ukrainian-word-stress   # і ще ffmpeg
-   python3 tools/voice/make.py --model <тека з голосом>
+   pip install torch numpy scipy pyyaml kaldiio soundfile six packaging ukrainian-word-stress   # і ще ffmpeg
+   pip install --no-deps espnet==202301
+   python3 tools/voice/make.py --model <тека з файлами>
    ```
 
-   Озвучуються лише нові речення, решту скрипт бере з `out/clips/`. Голоси: `--speaker lada` (зараз), `mykyta`, `tetiana`.
+   Озвучуються лише нові речення, решту скрипт бере з `out/clips/`. Голоси: `--speaker tetiana` (зараз), `lada`, `dmytro`, `mykyta`, `oleksa`. Усе разом триває близько 20 хвилин. Рядки «послухай» показують речення, де модель могла пропустити або повторити слово.
+
+   Голос навчено на записах українських дикторів. Багатомовні синтезатори сюди не підходять: вони плутають «и» та «і» («кит» і «кіт») і звучать з акцентом.
 3. **Перевірити.** `python3 tools/voice/check.py --whisper <тека sherpa-onnx-whisper-turbo>` слухає записи програмою Whisper (`pip install sherpa-onnx`) і показує речення, які вона почула інакше. Наголоси й тон вона не оцінює: їх треба послухати самому.
 
 **Неправильний наголос або слово?** Виправ у `words.py`: `STRESSED` — наголоси слів, `CONTEXT` — те саме слово з іншим наголосом у певному реченні, `PHRASES` — як читати скорочення й англійські назви. Потім повтори крок 2.

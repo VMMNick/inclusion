@@ -2,11 +2,11 @@
 """
 Озвучує тексти застосунку: tools/voice/out/texts-*.json → src/assets/voice/<завдання>.mp3 та index.json.
 
-  python3 tools/voice/make.py --model <тека з uk_UA-ukrainian_tts-medium.onnx>
+  python3 tools/voice/make.py --model <тека з файлами ukrainian-tts>
 
-Потрібні ffmpeg і pip-пакети numpy, onnxruntime, ukrainian-word-stress. Подробиці — tools/voice/README.md.
+Що встановити й завантажити — tools/voice/README.md.
 """
-import argparse, glob, hashlib, json, os, re, subprocess, unicodedata
+import argparse, glob, hashlib, json, os, re, subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -17,8 +17,11 @@ from words import CONTEXT, STRESS, expand
 HERE = Path(__file__).parent
 OUT = HERE.parent.parent / 'src/assets/voice'
 CLIPS = HERE / 'out/clips'
-SPEAKERS = {'lada': 0, 'mykyta': 1, 'tetiana': 2}
+# Голоси навчені на записах українських дикторів
+SPEAKERS = ('tetiana', 'lada', 'dmytro', 'mykyta', 'oleksa')
 RATE = 22050
+# Мʼякше звучання: без гулу знизу, тихіші свистячі й різкі верхні звуки
+SOFT = 'highpass=f=70,treble=g=-3:f=5000,equalizer=f=3000:t=q:w=1:g=-2'
 
 
 def clip_key(sentence):
@@ -33,10 +36,6 @@ def clip_key(sentence):
     return digits or '0'
 
 
-# Окреме коротке слово синтезатор ковтає («Кіт» звучить як «Тіт»), тому озвучуємо його після «Слово…» і вирізаємо
-CARRIER = 'сло\u0301во… '
-SHORT = 14
-
 _stressify = _model = None
 
 
@@ -46,6 +45,8 @@ def pronounce(sentence):
     if _stressify is None:
         from ukrainian_word_stress import Stressifier
         _stressify = Stressifier(stress_symbol='\u0301', on_ambiguity='first', disambiguation='dictionary')
+    # «лисичка: Б» — після коми модель вимовляє назву літери чіткіше, ніж після двокрапки
+    sentence = re.sub(r': (?=[А-ЯІЇЄҐ][.]?$)', ', ', sentence)
     # «Петрик О, дякую!» — імʼя того, хто говорить, відділяємо паузою
     text = expand(re.sub(r'^(Петрик|Марійка|Мама|Оля|Соня|Андрій|Тарас|Друг|Вчителька) (?=[А-ЯІЇЄҐ])', r'\1. ', sentence)).lower()
 
@@ -61,35 +62,23 @@ def pronounce(sentence):
             out = out.replace(usual, special)
     out = re.sub(r'\s*[()]\s*', ', ', out)
     out = re.sub(r'[\s,]*,(?=\s)', ',', out).strip(' ,')
-    out = out if out[-1:] in '.!?…' else out + '.'
-    return CARRIER + out if len(out.replace('\u0301', '')) <= SHORT else out
+    return out if out[-1:] in '.!?…' else out + '.'
 
 
-def synth(text, model, speaker, length=1.1, noise=0.5, width=0.7):
+def pace(text):
+    """Дикторка читає жваво, тому сповільнюємо, а окремі слова трохи більше."""
+    return 0.86 if len(text.replace('\u0301', '')) <= 20 else 0.94
+
+
+def synth(text, model, speaker):
     global _model
     if _model is None:
-        import onnxruntime as ort
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 1
-        path = glob.glob(f'{model}/*.onnx')[0]
-        _model = ort.InferenceSession(path, options, providers=['CPUExecutionProvider']), json.load(open(path + '.json', encoding='utf8'))['phoneme_id_map']
-    session, ids_of = _model
-    ids = [1, 0]
-    for ch in unicodedata.normalize('NFD', text.replace('…', '...')):
-        if ch in ids_of:
-            ids += ids_of[ch] + [0]
-    ids.append(2)
-    audio = session.run(None, {'input': np.array([ids], np.int64), 'input_lengths': np.array([len(ids)], np.int64),
-                               'scales': np.array([noise, length, width], np.float32), 'sid': np.array([speaker], np.int64)})[0].squeeze()
-    return tidy(after_carrier(audio) if text.startswith(CARRIER) else audio)
-
-
-def after_carrier(audio):
-    """Вирізати слово, що стоїть після «Слово…»: межа — найтихіше місце паузи."""
-    window = RATE // 20
-    power = np.convolve(audio ** 2, np.ones(window) / window, 'same')
-    start, end = int(0.35 * RATE), min(RATE, len(audio) - int(0.35 * RATE))
-    return audio[start + int(power[start:end].argmin()):]
+        from ukrainian import Voice
+        _model = Voice(model)
+    audio, flaw = _model.say(text, speaker)
+    if flaw >= 0.05:
+        print(f'послухай: {flaw:.2f}\t{text}', flush=True)
+    return tidy(audio)
 
 
 def tidy(audio):
@@ -106,14 +95,14 @@ def tidy(audio):
     return np.concatenate([audio, np.zeros(RATE // 5, audio.dtype)]).astype(np.float32)
 
 
-def mp3(audio):
-    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '24k',
+def mp3(audio, tempo):
+    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'{SOFT},atempo={tempo}', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k',
                            '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=audio.tobytes(), stdout=subprocess.PIPE, check=True).stdout
 
 
 def cache_path(text, speaker):
     """Готові записи лежать у tools/voice/out/clips: після зміни кількох текстів озвучуємо лише їх."""
-    return CLIPS / hashlib.sha1(f'{speaker}|{text}'.encode()).hexdigest()
+    return CLIPS / hashlib.sha1(f'{speaker}|{pace(text)}|{text}'.encode()).hexdigest()
 
 
 def render(job):
@@ -121,9 +110,12 @@ def render(job):
     text = pronounce(sentence)
     path = cache_path(text, speaker)
     if not path.with_suffix('.mp3').exists():
-        audio = synth(text, model, speaker)
-        np.save(path.with_suffix('.npy'), (audio * 32767).astype(np.int16))
-        path.with_suffix('.mp3').write_bytes(mp3(audio))
+        if path.with_suffix('.npy').exists():  # змінилася лише обробка звуку: озвучувати наново не треба
+            audio = np.load(path.with_suffix('.npy')).astype(np.float32) / 32767
+        else:
+            audio = synth(text, model, speaker)
+            np.save(path.with_suffix('.npy'), (audio * 32767).astype(np.int16))
+        path.with_suffix('.mp3').write_bytes(mp3(audio, pace(text)))
     return sentence, path.with_suffix('.mp3').read_bytes()
 
 
@@ -146,11 +138,11 @@ def load_texts():
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--model', required=True)
-    args.add_argument('--speaker', choices=SPEAKERS, default='lada')
+    args.add_argument('--speaker', choices=SPEAKERS, default='tetiana')
     args = args.parse_args()
     CLIPS.mkdir(parents=True, exist_ok=True)
     packs = load_texts()
-    jobs = [(s, args.model, SPEAKERS[args.speaker]) for items in packs.values() for s in items]
+    jobs = [(s, args.model, args.speaker) for items in packs.values() for s in items]
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         clips = dict(pool.map(render, jobs, chunksize=8))
     OUT.mkdir(parents=True, exist_ok=True)
