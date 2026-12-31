@@ -9,7 +9,7 @@
 import argparse, difflib, re
 import numpy as np
 import sherpa_onnx
-from make import CARRIER, RATE, SPEAKERS, cache_path, load_texts, pronounce
+from make import RATE, SPEAKERS, cache_path, load_texts, pronounce
 from words import expand
 
 
@@ -20,7 +20,7 @@ def letters(text):
 def main():
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument('--whisper', required=True)
-    a.add_argument('--speaker', choices=SPEAKERS, default='lada')
+    a.add_argument('--speaker', choices=SPEAKERS, default='F5')
     a.add_argument('--part', default='1/1', help='яку частину перевіряти: 2/4 — другу з чотирьох')
     a.add_argument('--short', action='store_true', help='лише окремі короткі слова')
     a.add_argument('--limit', type=int, default=0)
@@ -31,7 +31,7 @@ def main():
                                                      language='uk', task='transcribe', num_threads=a.threads)
     items = [s for v in load_texts().values() for s in v]
     if a.short:
-        items = [s for s in items if pronounce(s).startswith(CARRIER)]
+        items = [s for s in items if len(s) <= 20]
     if a.limit:
         items = items[::max(1, len(items) // a.limit)]
     # Whisper завжди слухає 30 секунд, тож складаємо записи в пачки

@@ -2,11 +2,11 @@
 """
 Озвучує тексти застосунку: tools/voice/out/texts-*.json → src/assets/voice/<завдання>.mp3 та index.json.
 
-  python3 tools/voice/make.py --model <тека з uk_UA-ukrainian_tts-medium.onnx>
+  python3 tools/voice/make.py --model <тека sherpa-onnx-supertonic-3-tts-int8-…>
 
-Потрібні ffmpeg і pip-пакети numpy, onnxruntime, ukrainian-word-stress. Подробиці — tools/voice/README.md.
+Потрібні ffmpeg і pip-пакети numpy, sherpa-onnx, ukrainian-word-stress. Подробиці — tools/voice/README.md.
 """
-import argparse, glob, hashlib, json, os, re, subprocess, unicodedata
+import argparse, glob, hashlib, json, os, re, subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -17,8 +17,11 @@ from words import CONTEXT, STRESS, expand
 HERE = Path(__file__).parent
 OUT = HERE.parent.parent / 'src/assets/voice'
 CLIPS = HERE / 'out/clips'
-SPEAKERS = {'lada': 0, 'mykyta': 1, 'tetiana': 2}
-RATE = 22050
+# Голоси Supertonic 3: F — жіночі, M — чоловічі
+SPEAKERS = {f'{kind}{n + 1}': n + shift for kind, shift in (('F', 0), ('M', 5)) for n in range(5)}
+RATE = 44100
+# Мʼякше звучання: без гулу знизу, тихіші свистячі й різкі верхні звуки
+SOFT = 'highpass=f=70,treble=g=-3:f=5500,equalizer=f=3000:t=q:w=1:g=-1.5'
 
 
 def clip_key(sentence):
@@ -32,10 +35,6 @@ def clip_key(sentence):
         digits = '0123456789abcdefghijklmnopqrstuvwxyz'[d] + digits
     return digits or '0'
 
-
-# Окреме коротке слово синтезатор ковтає («Кіт» звучить як «Тіт»), тому озвучуємо його після «Слово…» і вирізаємо
-CARRIER = 'сло\u0301во… '
-SHORT = 14
 
 _stressify = _model = None
 
@@ -61,35 +60,30 @@ def pronounce(sentence):
             out = out.replace(usual, special)
     out = re.sub(r'\s*[()]\s*', ', ', out)
     out = re.sub(r'[\s,]*,(?=\s)', ',', out).strip(' ,')
-    out = out if out[-1:] in '.!?…' else out + '.'
-    return CARRIER + out if len(out.replace('\u0301', '')) <= SHORT else out
+    return out if out[-1:] in '.!?…' else out + '.'
 
 
-def synth(text, model, speaker, length=1.1, noise=0.5, width=0.7):
+def pace(text):
+    """Окремі слова синтезатор вимовляє похапцем, тому сповільнюємо їх більше, ніж речення."""
+    return 0.82 if len(text.replace('\u0301', '')) <= 20 else 0.95
+
+
+def synth(text, model, speaker, steps=10):
     global _model
+    import sherpa_onnx
     if _model is None:
-        import onnxruntime as ort
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 1
-        path = glob.glob(f'{model}/*.onnx')[0]
-        _model = ort.InferenceSession(path, options, providers=['CPUExecutionProvider']), json.load(open(path + '.json', encoding='utf8'))['phoneme_id_map']
-    session, ids_of = _model
-    ids = [1, 0]
-    for ch in unicodedata.normalize('NFD', text.replace('…', '...')):
-        if ch in ids_of:
-            ids += ids_of[ch] + [0]
-    ids.append(2)
-    audio = session.run(None, {'input': np.array([ids], np.int64), 'input_lengths': np.array([len(ids)], np.int64),
-                               'scales': np.array([noise, length, width], np.float32), 'sid': np.array([speaker], np.int64)})[0].squeeze()
-    return tidy(after_carrier(audio) if text.startswith(CARRIER) else audio)
-
-
-def after_carrier(audio):
-    """Вирізати слово, що стоїть після «Слово…»: межа — найтихіше місце паузи."""
-    window = RATE // 20
-    power = np.convolve(audio ** 2, np.ones(window) / window, 'same')
-    start, end = int(0.35 * RATE), min(RATE, len(audio) - int(0.35 * RATE))
-    return audio[start + int(power[start:end].argmin()):]
+        part = lambda name: f'{model}/{name}'
+        _model = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
+            supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(
+                duration_predictor=part('duration_predictor.int8.onnx'), text_encoder=part('text_encoder.int8.onnx'),
+                vector_estimator=part('vector_estimator.int8.onnx'), vocoder=part('vocoder.int8.onnx'),
+                tts_json=part('tts.json'), unicode_indexer=part('unicode_indexer.bin'), voice_style=part('voice.bin')),
+            num_threads=1, provider='cpu')))
+    config = sherpa_onnx.GenerationConfig()
+    config.sid, config.speed, config.num_steps = speaker, pace(text), steps
+    config.extra['lang'] = 'uk'
+    audio = np.array(_model.generate(text[0].upper() + text[1:], config).samples, np.float32)
+    return tidy(audio)
 
 
 def tidy(audio):
@@ -107,13 +101,13 @@ def tidy(audio):
 
 
 def mp3(audio):
-    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '24k',
+    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', SOFT, '-ar', '32000', '-c:a', 'libmp3lame', '-b:a', '40k',
                            '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=audio.tobytes(), stdout=subprocess.PIPE, check=True).stdout
 
 
 def cache_path(text, speaker):
     """Готові записи лежать у tools/voice/out/clips: після зміни кількох текстів озвучуємо лише їх."""
-    return CLIPS / hashlib.sha1(f'{speaker}|{text}'.encode()).hexdigest()
+    return CLIPS / hashlib.sha1(f'{speaker}|{pace(text)}|{text}'.encode()).hexdigest()
 
 
 def render(job):
@@ -146,7 +140,7 @@ def load_texts():
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--model', required=True)
-    args.add_argument('--speaker', choices=SPEAKERS, default='lada')
+    args.add_argument('--speaker', choices=SPEAKERS, default='F5')
     args = args.parse_args()
     CLIPS.mkdir(parents=True, exist_ok=True)
     packs = load_texts()

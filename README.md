@@ -121,5 +121,5 @@ npm run preview    # перегляд зібраної версії
 - Шрифт для легшого читання Andika: SIL Open Font License 1.1 (`src/assets/fonts/ANDIKA-OFL-LICENSE.txt`).
 - Обʼємні картинки: Fluent Emoji © Microsoft, ліцензія MIT (`src/assets/pics/LICENSE.txt`). Люди, Робо, фони, прапор і бандура намальовані для цього проєкту.
 - Фото тварин, їжі й речей: Open Images, CC BY 2.0. Автори перелічені в `src/assets/photos/CREDITS.md` і в налаштуваннях застосунку.
-- Записаний голос: синтезатор Piper, голос `uk_UA-ukrainian_tts-medium`.
+- Записаний голос: створено синтезатором [Supertonic 3](https://github.com/supertone-inc/supertonic), голос F5 (модель під ліцензією OpenRAIL-M). Це не запис живої людини.
 - Фото машин: Wikimedia Commons. Під кожним фото є посилання на автора й ліцензію.
