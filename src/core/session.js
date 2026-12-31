@@ -35,6 +35,9 @@ export function completeTask(key) {
   addStars(3);
 }
 
+/** Чи можна зараз обрати завдання: запитання від учителя є не завжди. */
+export const isAvailable = task => !task.available || task.available();
+
 export const isCompleted = key => session.completed.has(key);
 
 export function setStudentName(name) {
@@ -62,15 +65,21 @@ export function toggleSelected(key) {
 /**
  * Правильна відповідь / вдалий крок. target — елемент, від якого «злітає» зірочка.
  * @param {HTMLElement | null} [target]
+ * @param {string} [topic]  про що була задачка — для підсумку вчителя
  */
-export function reportCorrect(target = null) {
+export function reportCorrect(target = null, topic = '') {
   addStars(1, target);
-  emit('answer:correct', { target });
+  emit('answer:correct', { target, topic });
 }
 
 /** Невдала спроба — лише м'яка підтримка, без покарань. */
 export function reportHint() {
   emit('answer:hint');
+}
+
+/** Дитина сама попросила підказку. Робо не коментує, а вчитель побачить це в підсумку. */
+export function reportHelp() {
+  emit('help:used');
 }
 
 export function addStars(count, target = null) {

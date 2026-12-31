@@ -10,7 +10,7 @@ import { sounds } from '../../core/audio.js';
 import { setFeedback } from '../../ui/feedback.js';
 import { reportCorrect, reportHint, session } from '../../core/session.js';
 import { sudokuGiven } from '../../core/levels.js';
-import { picture } from '../../ui/pictures.js';
+import { picture, pictureFor } from '../../ui/pictures.js';
 import { pop } from '../../ui/effects.js';
 
 const WHERE = { row: 'у цьому рядку', col: 'у цьому стовпчику', block: 'у цьому квадраті' };
@@ -52,6 +52,7 @@ export default {
     function render() {
       const p = puzzle();
       const given = givenGrid();
+      const art = pictureFor(p.symbols.map(s => s.emoji));
       el.puzzles.innerHTML = SUDOKU_PUZZLES.map(s => `<button type="button" data-puzzle="${s.id}" aria-pressed="${s.id === state.id}"
           class="flex items-center gap-2 px-5 py-3 rounded-3xl border-2 font-bold text-lg ${s.id === state.id ? 'bg-rose-soft border-rose-deep' : 'bg-white border-rose-mid hover:bg-rose-soft'}">
           <span class="text-2xl" aria-hidden="true">${picture(s.icon)}</span> <span>${s.short} <span class="text-sm font-semibold">(${s.level})</span></span>
@@ -61,12 +62,12 @@ export default {
         const look = i === state.cell ? 'bg-rose-soft ring-4 ring-rose-deep' : i === state.twin ? 'needs-review' : given[i] ? 'bg-lavender-soft' : v ? 'bg-mint-soft' : 'bg-white hover:bg-rose-soft';
         return `<button type="button" data-cell="${i}" ${v ? 'aria-disabled="true"' : ''} ${i === state.cell ? 'aria-current="true"' : ''}
             aria-label="Рядок ${rowOf(i) + 1}, стовпчик ${colOf(i) + 1}: ${v ? p.symbols[v - 1].label : 'порожньо'}"
-            class="sudoku-cell ${look} ${v ? 'cursor-default' : ''}"><span aria-hidden="true">${v ? picture(p.symbols[v - 1].emoji) : ''}</span></button>`;
+            class="sudoku-cell ${look} ${v ? 'cursor-default' : ''}"><span aria-hidden="true">${v ? art(p.symbols[v - 1].emoji) : ''}</span></button>`;
       }).join('');
 
       el.palette.innerHTML = p.symbols.map((s, i) => `<button type="button" data-symbol="${i + 1}" ${isDone() ? 'disabled' : ''}
           class="card flex flex-col items-center gap-1 rounded-3xl border-2 border-rose-mid bg-white p-3 font-bold hover:bg-rose-soft disabled:opacity-50">
-          <span class="text-5xl" aria-hidden="true">${picture(s.emoji)}</span><span class="text-sm sm:text-base">${s.label}</span></button>`).join('');
+          <span class="text-5xl" aria-hidden="true">${art(s.emoji)}</span><span class="text-sm sm:text-base">${s.label}</span></button>`).join('');
       el.hint.disabled = isDone();
     }
 

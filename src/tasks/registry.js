@@ -17,12 +17,15 @@ import cipher from '../features/cipher/cipher.js';
 import talk from '../features/talk/talk.js';
 import rhythm from '../features/rhythm/rhythm.js';
 import treasure from '../features/treasure/treasure.js';
+import stories from '../features/stories/stories.js';
+import own from '../features/own/own.js';
 import shop from '../features/shop/shop.js';
 import { createQuizTask } from '../features/quiz/quiz-task.js';
 import { CORE_QUIZZES, THEME_QUIZZES } from '../data/quizzes/index.js';
 
 /** @type {import('../types.js').TaskModule[]} */
 export const TASKS = [
+  own,
   sorting,
   algorithm,
   ...CORE_QUIZZES.map(createQuizTask),
@@ -32,6 +35,7 @@ export const TASKS = [
   sudoku,
   cipher,
   talk,
+  stories,
   rhythm,
   treasure,
   shop,

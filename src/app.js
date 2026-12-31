@@ -3,8 +3,8 @@
  * Тут немає логіки окремих завдань — лише «склеювання» модулів.
  */
 import { $ } from './core/dom.js';
-import { on } from './core/events.js';
-import { session, completeTask, setStudentName, resetProgress } from './core/session.js';
+import { on, emit } from './core/events.js';
+import { session, isAvailable, completeTask, setStudentName, resetProgress, toggleSelected } from './core/session.js';
 import { mountSoundToggle } from './core/audio.js';
 import { createRouter } from './core/router.js';
 import { createTaskSection, sectionId } from './ui/task-section.js';
@@ -16,7 +16,10 @@ import { mountEffects } from './ui/effects.js';
 import { mountGarden } from './features/garden/garden.js';
 import { mountSeasons } from './ui/seasons.js';
 import { mountSpeech } from './core/speech.js';
-import { parseLesson } from './core/lesson.js';
+import { parseLesson, ownFromHash } from './core/lesson.js';
+import { loadOwn } from './core/own-tasks.js';
+import { watchReport } from './core/report.js';
+import { mountPlan } from './features/plan/plan.js';
 import { restoreProgress, applyChoice, watchProgress } from './core/progress.js';
 import { mountSettings } from './features/settings/settings.js';
 import { mountCalm } from './features/calm/calm.js';
@@ -29,9 +32,11 @@ export function createApp(tasks) {
   const taskByKey = key => tasks.find(t => t.key === key);
 
   const keys = tasks.map(t => t.key);
+  const available = () => tasks.filter(isAvailable).map(t => t.key);
+  loadOwn(ownFromHash(window.location.hash));
 
   // Урок за посиланням учителя і збережений прогрес — до того, як завдання намалюються
-  restoreProgress(keys, parseLesson(window.location.hash, keys));
+  restoreProgress(keys, parseLesson(window.location.hash, available()), available());
 
   const restart = () => {
     resetProgress();
@@ -42,7 +47,8 @@ export function createApp(tasks) {
   const leaveLesson = () => {
     session.lesson = null;
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    applyChoice(keys);
+    loadOwn();
+    applyChoice(available());
     tasks.forEach(t => t.reset());
     router.goTo(0);
   };
@@ -79,13 +85,22 @@ export function createApp(tasks) {
   mountSeasons();
   mountGarden();
   mountMascot();
+  mountPlan(tasks);
   mountCertificateModal(taskByKey);
 
   mountSpeech();
-  watchProgress(keys);
+  watchProgress(available);
+  watchReport(keys);
 
   // Інша складність — завдання починаються спочатку (виконані лишаються виконаними)
   on('level:changed', () => tasks.forEach(t => t.reset()));
+  // Учитель змінив свої запитання: завдання зʼявляється у виборі або зникає з нього
+  on('own:changed', () => {
+    taskByKey('own')?.reset();
+    const has = available().includes('own');
+    if (session.selected.has('own') !== has) toggleSelected('own');
+    else emit('selection:changed');
+  });
   // Відкрили інший урок у тій самій вкладці
   window.addEventListener('hashchange', () => {
     if (parseLesson(window.location.hash, keys)?.id !== session.lesson?.id) window.location.reload();

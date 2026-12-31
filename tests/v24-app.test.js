@@ -44,7 +44,7 @@ describe('застосунок', () => {
     expect(app.session.completed.size).toBe(0);
     expect(app.session.stars).toBe(0);
     expect(app.session.level).toBe('normal');
-    expect(app.session.selected.size).toBe(app.tasks.length);
+    expect(app.session.selected.size).toBe(app.tasks.length - 1);
     expect(document.documentElement.dataset.text).toBe('m');
   });
 

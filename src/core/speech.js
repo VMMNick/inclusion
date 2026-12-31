@@ -1,14 +1,26 @@
 /**
- * Озвучення завдань голосом, який є на пристрої (Web Speech API).
- *  • Читаємо ЛИШЕ українським голосом. Немає його — кнопок «Прочитати» не видно.
+ * Озвучення завдань: голосом пристрою (Web Speech API) або записаним (core/recorded-voice.js).
+ *  • Читаємо ЛИШЕ українською. Голос пристрою зазвичай природніший, тому він перший;
+ *    немає його — звучить запис. Що саме звучить, можна обрати в налаштуваннях.
  *  • Нічого не звучить само: читання завжди починає дитина.
  *  • Текст читаємо частинами й підсвічуємо ту, що звучить зараз.
  */
 import { emit, on } from './events.js';
+import { plural } from './words.js';
+import { hasRecorded, clips, splitSentences } from './recorded-voice.js';
 
 const synth = () => (typeof window !== 'undefined' && window.speechSynthesis) || null;
 
-export const speech = { voice: null, rate: 0.9 };
+/** source: 'device' — голос пристрою, коли він є; 'recorded' — завжди запис. */
+export const speech = { voice: null, rate: 0.9, source: 'device', recorded: hasRecorded };
+const useDevice = () => !!speech.voice && !(speech.source === 'recorded' && speech.recorded);
+const canSpeak = () => !!speech.voice || speech.recorded;
+
+/** Один програвач на всі записи: iPad дозволяє звук лише тому, який запустили дотиком. */
+let player = null;
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+/** Записи зроблено трохи повільніше за звичайну мову, тому 0.9 — це їхня звичайна швидкість. */
+const recordedRate = () => speech.rate / 0.9;
 
 /** Найкращий український голос. Без інтернету мережеві голоси мовчать, тож беремо місцевий. */
 export function pickVoice(voices, online = true) {
@@ -21,9 +33,9 @@ export function pickVoice(voices, online = true) {
 export function spokenText(raw) {
   const text = String(raw)
     .replace(/(\d)\s*[−–-]\s*(?=\d+\s*=)/g, '$1 мінус ')
-    .replace(/\s\+\s/g, ' плюс ').replace(/\s−\s/g, ' мінус ').replace(/\s[×·]\s/g, ' помножити на ')
+    .replace(/\s\+\s/g, ' плюс ').replace(/\s−\s/g, ' мінус ').replace(/\s×\s|(?<=\d)\s·\s(?=\d)/g, ' помножити на ').replace(/\s·\s/g, ', ')
     .replace(/=\s*\?/g, '= скільки?').replace(/\s=\s/g, ' дорівнює ')
-    .replace(/(\d)\s*грн\.?/g, '$1 гривень')
+    .replace(/(\d+)\s*грн/g, (_, n) => `${n} ${plural(Number(n), 'гривня', 'гривні', 'гривень')}`)
     .replace(/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}\uFE0F\u20E3\u200D\u{1F3FB}-\u{1F3FF}]/gu, ' ')
     .replace(/[«»„“”"_·•▶◀➜↺↶]/g, ' ')
     .replace(/\s+([.,!?:;…])/g, '$1').replace(/\s+/g, ' ').trim();
@@ -83,15 +95,17 @@ export function stopSpeaking() {
   activeButton?.setAttribute('aria-pressed', 'false');
   activeButton = null;
   synth()?.cancel();
+  if (player) { player.onended = null; player.onerror = null; player.pause(); }
 }
 
 /** @param {{ el: Element | null, text: string }[]} parts @param {Element | null} [button] */
 export function speakParts(parts, button = null) {
   stopSpeaking();
-  if (!speech.voice || !parts.length) return;
+  if (!canSpeak() || !parts.length) return;
   const mine = run;
   activeButton = button;
   button?.setAttribute('aria-pressed', 'true');
+  if (!useDevice()) { playRecorded(parts, () => mine === run); return; }
   const next = i => {
     if (mine !== run) return;
     if (i >= parts.length) { stopSpeaking(); return; }
@@ -107,6 +121,50 @@ export function speakParts(parts, button = null) {
   next(0);
 }
 
+/** Записи по одному; речення без запису читає голос пристрою, якщо він є, інакше пропускаємо. */
+async function playRecorded(parts, active) {
+  player ||= new Audio();
+  player.src = SILENCE;
+  player.play()?.catch?.(() => {});
+  for (const part of parts) {
+    if (!active()) return;
+    mark(part.el);
+    for (const sentence of splitSentences(part.text)) {
+      const blobs = await clips(sentence).catch(() => null);
+      if (!active()) return;
+      if (!blobs) await sayWithDevice(sentence);
+      for (const blob of blobs || []) {
+        if (!active()) return;
+        await playBlob(blob);
+      }
+      if (!active()) return;
+    }
+  }
+  if (active()) stopSpeaking();
+}
+
+function playBlob(blob) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob);
+    const done = () => { URL.revokeObjectURL(url); resolve(); };
+    player.onended = done;
+    player.onerror = done;
+    player.src = url;
+    player.preservesPitch = true;
+    player.playbackRate = recordedRate();
+    player.play()?.catch?.(done);
+  });
+}
+
+function sayWithDevice(text) {
+  if (!speech.voice) return Promise.resolve();
+  return new Promise(resolve => {
+    const u = new window.SpeechSynthesisUtterance(text);
+    Object.assign(u, { voice: speech.voice, lang: speech.voice.lang.replace('_', '-'), rate: speech.rate, onend: resolve, onerror: resolve });
+    synth().speak(u);
+  });
+}
+
 function partsFor(button) {
   if (button.dataset.speak !== 'section') {
     const scope = button.closest('[data-speak-scope]');
@@ -119,15 +177,16 @@ function partsFor(button) {
 
 export function mountSpeech() {
   const engine = synth();
-  if (!engine) return;
+  const show = () => document.documentElement.classList.toggle('has-voice', canSpeak());
+  show();
   const refresh = () => {
-    const voice = pickVoice(engine.getVoices() || [], navigator.onLine !== false);
+    const voice = pickVoice(engine?.getVoices() || [], navigator.onLine !== false);
     if (voice?.voiceURI === speech.voice?.voiceURI) return;
     speech.voice = voice;
-    document.documentElement.classList.toggle('has-voice', !!voice);
+    show();
     emit('voice:changed');
   };
-  engine.addEventListener?.('voiceschanged', refresh);
+  engine?.addEventListener?.('voiceschanged', refresh);
   window.addEventListener('online', refresh);
   window.addEventListener('offline', refresh);
   refresh();

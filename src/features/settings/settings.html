@@ -16,6 +16,17 @@
       <button type="button" class="choice" data-value="normal">Звичайні</button>
       <button type="button" class="choice" data-value="calm">Спокійніші</button>
     </div></fieldset>
+  <fieldset><legend class="font-bold mb-2">Картинки</legend>
+    <div data-setting="pics" class="flex flex-wrap gap-2">
+      <button type="button" class="choice" data-value="photo">Справжні фото, де вони є</button>
+      <button type="button" class="choice" data-value="drawn">Лише малюнки</button>
+    </div>
+    <details class="mt-2 text-base"><summary class="cursor-pointer font-bold">Автори фото</summary><ul data-role="credits" class="mt-2 grid gap-1"></ul></details></fieldset>
+  <fieldset><legend class="font-bold mb-2">Розклад «Зараз, потім, готово»</legend>
+    <div data-setting="plan" class="flex flex-wrap gap-2">
+      <button type="button" class="choice" data-value="on">Показувати</button>
+      <button type="button" class="choice" data-value="off">Сховати</button>
+    </div></fieldset>
   <fieldset><legend class="font-bold mb-2">Рухи й тло</legend>
     <div class="flex flex-wrap gap-2">
       <button id="effects-toggle" type="button" class="choice"><span id="effects-icon" aria-hidden="true">✨</span> <span id="effects-label"></span></button>
@@ -23,12 +34,18 @@
     </div></fieldset>
   <fieldset><legend class="font-bold mb-2">Читання вголос</legend>
     <div data-role="voice-on">
+      <div data-setting="source" class="flex flex-wrap gap-2 mb-2">
+        <button type="button" class="choice" data-value="device">Голос пристрою</button>
+        <button type="button" class="choice" data-value="recorded">Записаний голос</button>
+      </div>
       <div data-setting="rate" class="flex flex-wrap gap-2">
         <button type="button" class="choice" data-value="normal">Звичайно</button>
         <button type="button" class="choice" data-value="slow">Повільно</button>
         <button type="button" class="choice" data-action="voice-sample">▶ Послухати</button>
       </div>
       <p data-role="voice-name" class="mt-2 text-base text-ink/80"></p>
+      <div data-role="voice-save" class="mt-2 hidden"><button type="button" class="choice" data-action="voice-save">Зберегти записаний голос для роботи без інтернету</button>
+        <p data-role="voice-save-note" role="status" aria-live="polite" class="mt-2 font-bold"></p></div>
     </div>
     <div data-role="voice-off" class="border-2 border-butter-mid bg-butter-soft rounded-3xl px-4 py-3">
       <p class="font-bold">У цьому браузері немає українського голосу, тому кнопок «Прочитати» не видно.</p>

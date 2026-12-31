@@ -6,11 +6,11 @@
  */
 import { $, focusQuietly } from '../../core/dom.js';
 import { sounds } from '../../core/audio.js';
-import { reportCorrect, reportHint, session } from '../../core/session.js';
+import { reportCorrect, reportHint, reportHelp, session } from '../../core/session.js';
 import { quizRounds } from '../../core/levels.js';
 import { themeOf } from '../../config/themes.js';
 import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
-import { picture } from '../../ui/pictures.js';
+import { pictureFor, photoPicture } from '../../ui/pictures.js';
 import { speakButton } from '../../ui/speak-button.js';
 import { sceneHTML } from '../../ui/scene/scene.js';
 
@@ -46,13 +46,15 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
       const custom = renderPicture(r);
       if (custom) return custom;
     }
+    if (r.photo) return `<div class="mb-3"><img src="${r.photo}" alt="" class="own-photo own-photo-big" /></div>`;
     if (r.scene) return sceneHTML(r.scene, st.solved);
-    return r.picture ? `<div class="text-6xl sm:text-7xl mb-3" aria-hidden="true">${picture(r.picture)}</div>` : '';
+    return r.picture ? `<div class="text-6xl sm:text-7xl mb-3" aria-hidden="true">${photoPicture(r.picture)}</div>` : '';
   }
 
   function sequenceHTML(r) {
     if (!r.sequence) return '';
     const correctOpt = r.options.find(o => o.id === r.correct);
+    const picture = artFor(r);
     const box = 'flex items-center justify-center rounded-2xl text-3xl sm:text-4xl font-extrabold w-14 h-14 sm:w-16 sm:h-16';
     return `<div class="flex flex-wrap items-center gap-2 sm:gap-3 my-5" role="img" aria-label="${r.sequenceLabel}">
         ${r.sequence.map(e => `<span class="${box} bg-white border-2 border-lavender-mid">${picture(e)}</span>`).join('')}
@@ -60,7 +62,11 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
       </div>`;
   }
 
+  /** Ряд і варіанти малюємо однаково: або всі фото, або всі малюнки */
+  const artFor = r => pictureFor([...(r.sequence || []), ...r.options.map(o => o.emoji)]);
+
   function optionsHTML(r) {
+    const picture = artFor(r);
     return r.options.map(o => {
       const isWrong = st.wrong.has(o.id);
       const isHidden = st.hidden.has(o.id);
@@ -73,9 +79,10 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
       const note = isRight ? ', правильно' : isWrong ? ', спробуй іншу відповідь' : isHidden ? ', прибрано підказкою' : '';
       return `<button type="button" data-opt="${o.id}" ${disabled ? 'disabled' : ''}
           aria-label="${o.label}${note}"
-          class="card flex flex-col items-center justify-center gap-2 border-2 ${look} rounded-3xl p-4 ${o.emoji ? 'min-h-[8rem]' : 'min-h-[5rem]'} font-bold shadow-sm disabled:cursor-default">
+          class="card flex flex-col items-center justify-center gap-2 border-2 ${look} rounded-3xl p-4 ${o.emoji || o.photo ? 'min-h-[8rem]' : 'min-h-[5rem]'} font-bold shadow-sm disabled:cursor-default">
+          ${o.photo ? `<img src="${o.photo}" alt="" class="own-photo" />` : ''}
           ${o.emoji ? `<span class="text-5xl sm:text-6xl font-extrabold whitespace-nowrap" aria-hidden="true">${picture(o.emoji)}</span>` : ''}
-          <span class="option-label ${o.emoji ? 'text-lg' : 'text-xl sm:text-2xl font-extrabold'} text-center">${o.label}</span>
+          <span class="option-label ${o.emoji || o.photo ? 'text-lg' : 'text-xl sm:text-2xl font-extrabold'} text-center">${o.label}</span>
           ${isRight ? '<span aria-hidden="true">✅</span>' : ''}
         </button>`;
     }).join('');
@@ -137,14 +144,14 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
         sounds.success();
         st.msg = { tone: 'ok', text: `${r.explain}<br>Усі задачки розв’язано! 🎉 Натисни «Далі».` };
         render();
-        reportCorrect(correctEl());
+        reportCorrect(correctEl(), r.topic || r.prompt);
         onComplete();
         focusQuietly(getFocusAfterComplete ? getFocusAfterComplete() : null);
       } else {
         sounds.right();
         st.msg = { tone: 'ok', text: `Правильно! ${r.explain}` };
         render();
-        reportCorrect(correctEl());
+        reportCorrect(correctEl(), r.topic || r.prompt);
         focusQuietly($('[data-quiz-next]', root));
       }
     } else {
@@ -163,8 +170,9 @@ export function createQuiz({ root, config, onComplete, getFocusAfterComplete, re
     const [option] = removableOptions(r);
     if (!option) return;
     st.hidden.add(option.id);
+    reportHelp();
     sounds.select();
-    st.msg = { tone: 'info', text: `Підказка: «${option.label}» точно не підходить 🙈` };
+    st.msg = { tone: 'info', text: `Цей варіант точно не підходить: «${option.label}» 🙈` };
     render();
     focusQuietly($('[data-quiz-hint]', root) || $('[data-opt]:not([disabled])', root));
   }

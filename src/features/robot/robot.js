@@ -10,6 +10,7 @@ import { sounds } from '../../core/audio.js';
 import { setBusy, reportCorrect, reportHint, session } from '../../core/session.js';
 import { picture } from '../../ui/pictures.js';
 import { feedbackHTML, progressDotsHTML } from '../../ui/feedback.js';
+import { plural } from '../../core/words.js';
 
 const cellKey = (r, c) => `${r},${c}`;
 
@@ -188,7 +189,7 @@ export default {
         } else {
           sounds.right();
           state.showNextLevel = true;
-          state.msg = { tone: 'ok', text: `Чудово! Робот дійшов до зірочки за ${state.program.length} кроків ⭐` };
+          state.msg = { tone: 'ok', text: `Чудово! Робот дійшов до зірочки за ${state.program.length} ${plural(state.program.length, 'крок', 'кроки', 'кроків')} ⭐` };
         }
       } else {
         sounds.hint();

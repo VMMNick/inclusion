@@ -10,13 +10,17 @@ import { binaryRounds, LAMP_VALUES } from '../../data/binary-rounds.js';
 import { MATCH_SETS, HARD_MATCH_SET } from '../../data/match-sets.js';
 import { SUDOKU_PUZZLES } from '../../data/sudoku-puzzles.js';
 import { cipherWords } from '../../data/cipher-words.js';
+import { CARS } from '../../data/cars.js';
+import { STORIES, storyPages } from '../../data/stories.js';
+import { own } from '../../core/own-tasks.js';
+import { ownRounds } from '../own/own.js';
 import { TALKS } from '../../data/talks.js';
 import { PADS, rhythmRounds } from '../../data/rhythm-rounds.js';
 import { COLS, ROWS, LANDMARKS, treasureRounds } from '../../data/treasure-map.js';
 import { shopLevel, amountFor } from '../../data/shop-rounds.js';
 import { quizRounds, sortingLevel, algorithmStart, matchSets, sudokuGiven } from '../../core/levels.js';
 import { escapeHTML } from '../../core/dom.js';
-import { picture } from '../../ui/pictures.js';
+import { picture, pictureFor } from '../../ui/pictures.js';
 import { encode } from '../cipher/cipher.js';
 import { lampsCode, lampsFor } from '../binary/binary.js';
 import { questionText } from '../treasure/treasure.js';
@@ -38,10 +42,11 @@ function cardText(scene) {
 
 function quizSheet(category, level) {
   const rounds = quizRounds(category, level);
+  const art = r => pictureFor([...(r.sequence || []), ...r.options.map(o => o.emoji)]);
   return {
     html: rounds.map((r, i) => q(i + 1, r.prompt, `${cardText(r.scene)}${
-      r.sequence ? `<div class="big">${r.sequence.map(picture).join(' ')} ?</div>` : r.picture ? `<div class="big">${picture(r.picture)}</div>` : ''
-    }${opts(r.options.map(o => `<span class="opt">${/\p{Extended_Pictographic}|@/u.test(o.emoji) ? `<span class="big">${picture(o.emoji)}</span>` : ''}${o.label}</span>`))}`)).join(''),
+      r.sequence ? `<div class="big">${r.sequence.map(e => art(r)(e)).join(' ')} ?</div>` : r.picture ? `<div class="big">${picture(r.picture)}</div>` : ''
+    }${opts(r.options.map(o => `<span class="opt">${/\p{Extended_Pictographic}|@/u.test(o.emoji) ? `<span class="big">${art(r)(o.emoji)}</span>` : ''}${o.label}</span>`))}`)).join(''),
     answers: rounds.map(r => r.options.find(o => o.id === r.correct).label)
   };
 }
@@ -68,7 +73,7 @@ export function shortestProgram(L) {
   return [];
 }
 
-/** @type {Record<string, (level: string) => { html: string, answers: string[] }>} */
+/** @type {Record<string, (level: string, extra?: object) => { html: string, answers: string[] }>} */
 const SHEETS = {
   sorting(level) {
     const l = sortingLevel(byHard(SORTING_LEVELS, level), level);
@@ -121,11 +126,12 @@ const SHEETS = {
   sudoku(level) {
     const p = byHard(SUDOKU_PUZZLES, level);
     const given = sudokuGiven(p, level);
-    const show = ch => (ch === '.' ? '' : picture(p.symbols[ch - 1].emoji));
+    const art = pictureFor(p.symbols.map(s => s.emoji));
+    const show = ch => (ch === '.' ? '' : art(p.symbols[ch - 1].emoji));
     const blanks = [...given].flatMap((ch, i) => (ch === '.' ? [Number(p.solution[i])] : []));
     return {
       html: `<p>У кожному рядку, стовпчику й квадраті 2×2 картинки не повторюються. Виріж картинки внизу й поклади на порожні місця.</p>${gridTable(4, (r, c) => show(given[r * 4 + c]))}
-        <br><div class="cut">${blanks.sort().map(v => `<div><span class="big">${picture(p.symbols[v - 1].emoji)}</span></div>`).join('')}</div>`,
+        <br><div class="cut">${blanks.sort().map(v => `<div><span class="big">${art(p.symbols[v - 1].emoji)}</span></div>`).join('')}</div>`,
       answers: [p.solution.match(/.{4}/g).map(row => [...row].map(ch => p.symbols[ch - 1].label.toLowerCase()).join(', ')).join('; ')]
     };
   },
@@ -142,6 +148,36 @@ const SHEETS = {
     return {
       html: TALKS.map((t, i) => q(i + 1, `${t.name} каже: «${escapeHTML(t.says)}» ${t.prompt}`, opts(t.options.map(o => `<span class="opt">${escapeHTML(o.text)}</span>`)))).join(''),
       answers: TALKS.map(t => { const good = t.options.find(o => o.good); return `«${good.text}» ${good.why}`; })
+    };
+  },
+  stories(level) {
+    const list = level === 'hard' ? STORIES : STORIES.slice(0, 3);
+    // Людина з першої сцени сторінки — цього досить, щоб упізнати історію на папері
+    const people = page => page.scene.actors.filter(a => a.startsWith('@')).map(a => picture(a.split(' ')[0])).join('');
+    return {
+      html: list.map(s => `<div class="story"><h3>${picture(s.icon)} ${s.title}</h3><div class="panels">${storyPages(s, level).map((p, i) =>
+        `<div><span class="big">${people(p)}</span><p>${i + 1}. ${escapeHTML(p.text)}</p></div>`).join('')}</div>
+        <p><b>Що я хочу спробувати?</b></p>${opts(s.ideas.map(o => `<span class="opt"><span class="big">${picture(o.emoji)}</span>${escapeHTML(o.text)}</span>`))}</div>`).join(''),
+      answers: []
+    };
+  },
+  cars(level, { photos = {} } = {}) {
+    const cars = level === 'easy' ? CARS.slice(0, 4) : CARS;
+    const countries = [...new Set(cars.map(c => c.country))].sort((a, b) => a.localeCompare(b, 'uk'));
+    return {
+      html: `<p>Виріж картки. Розклади машини за країнами.</p><div class="cut cars">${cars.map(c =>
+        `<div>${photos[c.id] ? `<img class="car-photo" src="${escapeHTML(photos[c.id])}" alt="" />` : '<span class="car-photo car-blank">Наклей фото або намалюй</span>'}<b>${c.brand}</b><span>${c.model}</span></div>`).join('')}</div>
+        <div class="boxes">${countries.map(c => `<div class="low"><b>${c}</b></div>`).join('')}</div>
+        ${level === 'easy' ? '' : q(1, 'Яка твоя улюблена машина? Чому?', line + line)}`,
+      answers: countries.map(c => `${c}: ${cars.filter(x => x.country === c).map(x => x.brand).join(', ')}`)
+    };
+  },
+  own(level) {
+    const rounds = ownRounds(own.tasks, level);
+    const pic = o => (o.photo ? `<img class="own-print" src="${o.photo}" alt="" />` : o.emoji || o.picture ? `<span class="big">${picture(o.emoji || o.picture)}</span>` : '');
+    return {
+      html: rounds.map((r, i) => q(i + 1, r.prompt, `${pic(r)}${opts(r.options.map(o => `<span class="opt">${pic(o)}${o.label}</span>`))}`)).join(''),
+      answers: rounds.map(r => r.options.find(o => o.id === r.correct).label)
     };
   },
   rhythm(level) {
@@ -176,7 +212,8 @@ const SHEETS = {
 
 const quizByKey = key => QUIZ_CATEGORIES.find(c => c.key === key);
 
-/** Чи можна зробити завдання на папері (машини — ні: там потрібні фото з інтернету). */
+/** Чи можна зробити завдання на папері (нова механіка — лише якщо для неї є функція вище). */
 export const hasSheet = task => task.key in SHEETS || !!quizByKey(task.key);
 
-export const sheetFor = (task, level) => (SHEETS[task.key] ? SHEETS[task.key](level) : quizSheet(quizByKey(task.key), level));
+/** @param {{ photos?: Record<string, string> }} [extra]  фото машин, які вдалося завантажити */
+export const sheetFor = (task, level, extra) => (SHEETS[task.key] ? SHEETS[task.key](level, extra) : quizSheet(quizByKey(task.key), level));

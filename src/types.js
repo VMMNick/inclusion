@@ -33,6 +33,8 @@
  * @property {Scene} [scene]            Анімована сцена над питанням
  * @property {string[]} [sequence]      Ряд для «Що буде далі?»
  * @property {string} [sequenceLabel]   Опис ряду для екранного читача
+ * @property {string} [photo]           Фото учителя (data:) замість picture; так само в options
+ * @property {string} [topic]           Текст запитання без розмітки — для підсумку вчителя
  * @property {string} [carId]           Фото машини замість picture (лише для «Машин»)
  */
 
@@ -114,6 +116,7 @@
  * @property {(ctx: TaskContext) => void} mount   Викликається один раз при старті
  * @property {() => void} reset                   «Пройти ще раз» і зміна складності (session.level)
  * @property {() => void} [onEnter]               Коли учень відкриває розділ
+ * @property {() => boolean} [available]          false — завдання зараз не показуємо (немає запитань учителя)
  * @property {() => string} [awardNote]           Додатковий рядок на фінальній нагороді
  */
 
