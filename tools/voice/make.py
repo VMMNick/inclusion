@@ -2,9 +2,9 @@
 """
 Озвучує тексти застосунку: tools/voice/out/texts-*.json → src/assets/voice/<завдання>.mp3 та index.json.
 
-  python3 tools/voice/make.py --model <тека sherpa-onnx-supertonic-3-tts-int8-…>
+  python3 tools/voice/make.py --model <тека з файлами ukrainian-tts>
 
-Потрібні ffmpeg і pip-пакети numpy, sherpa-onnx, ukrainian-word-stress. Подробиці — tools/voice/README.md.
+Що встановити й завантажити — tools/voice/README.md.
 """
 import argparse, glob, hashlib, json, os, re, subprocess
 from concurrent.futures import ProcessPoolExecutor
@@ -17,11 +17,11 @@ from words import CONTEXT, STRESS, expand
 HERE = Path(__file__).parent
 OUT = HERE.parent.parent / 'src/assets/voice'
 CLIPS = HERE / 'out/clips'
-# Голоси Supertonic 3: F — жіночі, M — чоловічі
-SPEAKERS = {f'{kind}{n + 1}': n + shift for kind, shift in (('F', 0), ('M', 5)) for n in range(5)}
-RATE = 44100
+# Голоси навчені на записах українських дикторів
+SPEAKERS = ('tetiana', 'lada', 'dmytro', 'mykyta', 'oleksa')
+RATE = 22050
 # Мʼякше звучання: без гулу знизу, тихіші свистячі й різкі верхні звуки
-SOFT = 'highpass=f=70,treble=g=-3:f=5500,equalizer=f=3000:t=q:w=1:g=-1.5'
+SOFT = 'highpass=f=70,treble=g=-3:f=5000,equalizer=f=3000:t=q:w=1:g=-2'
 
 
 def clip_key(sentence):
@@ -45,6 +45,8 @@ def pronounce(sentence):
     if _stressify is None:
         from ukrainian_word_stress import Stressifier
         _stressify = Stressifier(stress_symbol='\u0301', on_ambiguity='first', disambiguation='dictionary')
+    # «лисичка: Б» — після коми модель вимовляє назву літери чіткіше, ніж після двокрапки
+    sentence = re.sub(r': (?=[А-ЯІЇЄҐ][.]?$)', ', ', sentence)
     # «Петрик О, дякую!» — імʼя того, хто говорить, відділяємо паузою
     text = expand(re.sub(r'^(Петрик|Марійка|Мама|Оля|Соня|Андрій|Тарас|Друг|Вчителька) (?=[А-ЯІЇЄҐ])', r'\1. ', sentence)).lower()
 
@@ -64,25 +66,18 @@ def pronounce(sentence):
 
 
 def pace(text):
-    """Окремі слова синтезатор вимовляє похапцем, тому сповільнюємо їх більше, ніж речення."""
-    return 0.82 if len(text.replace('\u0301', '')) <= 20 else 0.95
+    """Дикторка читає жваво, тому сповільнюємо, а окремі слова трохи більше."""
+    return 0.86 if len(text.replace('\u0301', '')) <= 20 else 0.94
 
 
-def synth(text, model, speaker, steps=10):
+def synth(text, model, speaker):
     global _model
-    import sherpa_onnx
     if _model is None:
-        part = lambda name: f'{model}/{name}'
-        _model = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
-            supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(
-                duration_predictor=part('duration_predictor.int8.onnx'), text_encoder=part('text_encoder.int8.onnx'),
-                vector_estimator=part('vector_estimator.int8.onnx'), vocoder=part('vocoder.int8.onnx'),
-                tts_json=part('tts.json'), unicode_indexer=part('unicode_indexer.bin'), voice_style=part('voice.bin')),
-            num_threads=1, provider='cpu')))
-    config = sherpa_onnx.GenerationConfig()
-    config.sid, config.speed, config.num_steps = speaker, pace(text), steps
-    config.extra['lang'] = 'uk'
-    audio = np.array(_model.generate(text[0].upper() + text[1:], config).samples, np.float32)
+        from ukrainian import Voice
+        _model = Voice(model)
+    audio, flaw = _model.say(text, speaker)
+    if flaw >= 0.05:
+        print(f'послухай: {flaw:.2f}\t{text}', flush=True)
     return tidy(audio)
 
 
@@ -100,8 +95,8 @@ def tidy(audio):
     return np.concatenate([audio, np.zeros(RATE // 5, audio.dtype)]).astype(np.float32)
 
 
-def mp3(audio):
-    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', SOFT, '-ar', '32000', '-c:a', 'libmp3lame', '-b:a', '40k',
+def mp3(audio, tempo):
+    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'{SOFT},atempo={tempo}', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k',
                            '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=audio.tobytes(), stdout=subprocess.PIPE, check=True).stdout
 
 
@@ -115,9 +110,12 @@ def render(job):
     text = pronounce(sentence)
     path = cache_path(text, speaker)
     if not path.with_suffix('.mp3').exists():
-        audio = synth(text, model, speaker)
-        np.save(path.with_suffix('.npy'), (audio * 32767).astype(np.int16))
-        path.with_suffix('.mp3').write_bytes(mp3(audio))
+        if path.with_suffix('.npy').exists():  # змінилася лише обробка звуку: озвучувати наново не треба
+            audio = np.load(path.with_suffix('.npy')).astype(np.float32) / 32767
+        else:
+            audio = synth(text, model, speaker)
+            np.save(path.with_suffix('.npy'), (audio * 32767).astype(np.int16))
+        path.with_suffix('.mp3').write_bytes(mp3(audio, pace(text)))
     return sentence, path.with_suffix('.mp3').read_bytes()
 
 
@@ -140,11 +138,11 @@ def load_texts():
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--model', required=True)
-    args.add_argument('--speaker', choices=SPEAKERS, default='F5')
+    args.add_argument('--speaker', choices=SPEAKERS, default='tetiana')
     args = args.parse_args()
     CLIPS.mkdir(parents=True, exist_ok=True)
     packs = load_texts()
-    jobs = [(s, args.model, SPEAKERS[args.speaker]) for items in packs.values() for s in items]
+    jobs = [(s, args.model, args.speaker) for items in packs.values() for s in items]
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         clips = dict(pool.map(render, jobs, chunksize=8))
     OUT.mkdir(parents=True, exist_ok=True)

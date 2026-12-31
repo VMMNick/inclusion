@@ -20,7 +20,7 @@ def letters(text):
 def main():
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument('--whisper', required=True)
-    a.add_argument('--speaker', choices=SPEAKERS, default='F5')
+    a.add_argument('--speaker', choices=SPEAKERS, default='tetiana')
     a.add_argument('--part', default='1/1', help='яку частину перевіряти: 2/4 — другу з чотирьох')
     a.add_argument('--short', action='store_true', help='лише окремі короткі слова')
     a.add_argument('--limit', type=int, default=0)
@@ -37,7 +37,7 @@ def main():
     # Whisper завжди слухає 30 секунд, тож складаємо записи в пачки
     groups, size = [[]], 0
     for s in items:
-        x = np.load(cache_path(pronounce(s), SPEAKERS[a.speaker]).with_suffix('.npy')).astype(np.float32) / 32767
+        x = np.load(cache_path(pronounce(s), a.speaker).with_suffix('.npy')).astype(np.float32) / 32767
         if size + len(x) > 27 * RATE:
             groups.append([])
             size = 0
